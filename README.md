@@ -14,6 +14,8 @@ Run the demo on Windows
 winapp run .\target\x86_64-uwp-windows-msvc\debug --manifest .\examples\demo-gallery\Package.appxmanifest --executable demo-gallery.exe
 ```
 
+> `winget install winapp` if you don't have it.
+
 For ARM64
 
 ```powershell

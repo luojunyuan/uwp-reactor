@@ -8,10 +8,8 @@ fn main() {
     let metadata = root.join("reference/windows-rs/metadata/winrt");
     let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
 
-    println!(
-        "cargo:rerun-if-changed={}",
-        manifest.join("projection.txt").display()
-    );
+    let projection = manifest.join("projection.filters");
+    println!("cargo:rerun-if-changed={}", projection.display());
 
     let mut rdl_files = fs::read_dir(&metadata)
         .expect("read windows-rs WinRT metadata")
@@ -45,7 +43,7 @@ fn main() {
         .input(&winmd)
         .input_default()
         .output(output.join("windows_ui_xaml.rs"))
-        .filter_file(manifest.join("projection.txt"))
+        .filter_file(projection)
         .implements(["Windows.UI.Xaml.IApplicationOverrides"])
         .compose("Windows.UI.Xaml.Application")
         .minimal()
