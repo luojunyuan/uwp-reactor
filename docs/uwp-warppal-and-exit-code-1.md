@@ -279,7 +279,7 @@ SHA-256 为 `E4B297960E29613DA3B22C4C6B958BB13A2EB1CDE6D3EF5FDDFE93D4F6541F15`�
 | 全局过滤 `0x80004002` 或屏蔽调试输出 | 可能隐藏其他组件真正需要的接口查询失败。应结合模块、位置和后续行为判读 |
 | 用 [Application.Exit](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.application.exit) 或 `CoreApplication.Exit` 替代系统关闭 | 测试程序中两种方式的退出码仍为 `1` |
 | 在 `Suspending` 中强制 `exit(0)` | 最小化也会触发挂起，会破坏恢复和状态保存 |
-| 拦截 [CloseRequested](https://learn.microsoft.com/en-us/uwp/api/windows.ui.core.preview.systemnavigationmanagerpreview.closerequested?view=winrt-19041) | 需要 [`confirmAppClose` 受限能力](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations)。仅为改变退出码不值得引入，且未验证能保证返回 `0` |
+| 拦截 [CloseRequested](https://learn.microsoft.com/en-us/uwp/api/windows.ui.core.preview.systemnavigationmanagerpreview.closerequested?view=winrt-19041) | 需要 [`confirmAppClose` 受限能力](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations)。本机可拦截关闭，配合强制退出可得到 `0`，见下节的清理与发布限制 |
 | 强制终止进程、修改系统 DLL 或把所有非零值改写成 `0` | 可能中断清理、干扰系统维护或掩盖异常，均未采用 |
 
 后续若增加框架生命周期支持，可提供挂起时保存状态、恢复时重建资源、未处理异常诊断等能力。这些是建议，本次没有实现。
@@ -290,6 +290,57 @@ SHA-256 为 `E4B297960E29613DA3B22C4C6B958BB13A2EB1CDE6D3EF5FDDFE93D4F6541F15`�
 2. **首页正常，只有相同的 WarpPal 记录**　核对模块、调用位置和 HRESULT。出现黑屏、花屏或设备创建失败时，继续追查图形设备和后续异常。
 3. **用户点击 × 后结束**　结合关窗操作、挂起通知、下次激活的 `PreviousExecutionState` 和崩溃记录判断。仅有 `Suspending` 也可能是最小化。
 4. **无人关窗却自行退出，或出现错误弹窗**　保留 PID、时间、`--debug-output` 日志、异常堆栈和转储。排查 Rust panic、未处理异常及 Windows 错误报告，不能套用本次关窗结论。
+
+## 7. confirmAppClose 拦截实验
+
+在本机用独立包标识注册了 C++/WinRT 测试程序和 Rust Gallery 的隔离副本。原项目源码和 Debug 注册保持不变。
+测试清单增加受限能力声明，保留原有的命名空间和能力。
+
+```xml
+xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+
+<Capabilities>
+  <rescap:Capability Name="confirmAppClose" />
+</Capabilities>
+```
+
+同时将 `rescap` 加入清单的 `IgnorableNamespaces`。在窗口激活后，通过
+`SystemNavigationManagerPreview.GetForCurrentView()` 注册 `CloseRequested`。
+微软说明，应用需要拥有该能力才能收到事件。缺少能力时，注册处理器也不会收到回调。
+事件还有可见窗口等适用条件，详见 [CloseRequested 文档](https://learn.microsoft.com/en-us/uwp/api/windows.ui.core.preview.systemnavigationmanagerpreview.closerequested?view=winrt-19041)。
+
+| 操作 | 实测结果 |
+| --- | --- |
+| C++/WinRT 收到事件，允许系统继续关闭 | 日志包含 `CloseRequested`、`Suspending`，进程退出码为 `1` |
+| C++/WinRT 设置 `Handled(true)` 后调用 `Application.Exit()` | 记录到 `CoreApplication.Exiting`、`Window.Closed`，进程退出码仍为 `1` |
+| C++/WinRT 设置 `Handled(true)` 后调用 `ExitProcess(0)` | 进程及 `winapp` 均返回 `0`。日志未记录上述关闭回调 |
+| Rust Gallery Debug，设置 `Handled(true)` 后调用 `std::process::exit(0)` | `GetExitCodeProcess` 和 `winapp` 均读到 `0` |
+| Rust Gallery Release，从 Windows Shell 启动后执行相同操作 | 首屏显示正常，点击 × 后进程退出码为 `0` |
+
+Rust 测试副本在 `build.rs` 中加入 `Windows.UI.Core.Preview.rdl`，在投影中加入
+`SystemNavigationManagerPreview`、`ISystemNavigationManagerPreview.CloseRequested` 和
+`ISystemNavigationCloseRequestedPreviewEventArgs.Handled`。在 `OnLaunched` 中注册并保存事件撤销器。
+下方是实验回调的核心逻辑，省略了注册和撤销器的保存。
+
+```rust
+let navigation = SystemNavigationManagerPreview::GetForCurrentView()?;
+let revoker = navigation.cast::<ISystemNavigationManagerPreview>()?.CloseRequested(|_, args| {
+    if let Some(args) = args.as_ref() {
+        if args.SetHandled(true).is_ok() {
+            std::process::exit(0);
+        }
+    }
+})?;
+```
+
+**发布限制**　[Rust 的 exit 文档](https://doc.rust-lang.org/std/process/fn.exit.html)说明，`std::process::exit` 不运行当前线程或其他线程栈上的析构函数。
+应用需要保存的数据、后台任务和资源清理可能因此被跳过。`0` 仅说明指定了退出码。
+此外，`confirmAppClose` 属于受限能力，Microsoft Store 提交可能需要审批。
+本机开发注册成功，尚未验证商店审批和签名包分发。
+
+建议保持默认关窗行为。若产品确实需要在关闭前确认或保存数据，可以评估此能力，
+通过事件处理必要的保存工作并遵守 deferral 的完成要求。仅为让退出码变成 `0` 而强制退出，
+会引入资源清理风险。本次实验没有把该逻辑合入框架。
 
 ## 附录 A　符号定位记录
 
