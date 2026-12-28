@@ -1,6 +1,21 @@
 # uwp-reactor
 
+The project uses a pinned nightly Rust toolchain with `rust-src`.
+
+Build the demo
+
+```powershell
+cargo build -p demo-gallery
 ```
-cargo +nightly build -p demo-gallery
-winapp run .\target\aarch64-uwp-windows-msvc\debug --manifest .\examples\demo-gallery\Package.appxmanifest --executable demo-gallery.exe
+
+Run the demo on Windows
+
+```powershell
+winapp run .\target\x86_64-uwp-windows-msvc\debug --manifest .\examples\demo-gallery\Package.appxmanifest --executable demo-gallery.exe
+```
+
+For ARM64
+
+```powershell
+cargo build -p demo-gallery --target aarch64-uwp-windows-msvc
 ```
