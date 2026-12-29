@@ -15,9 +15,7 @@
 
 demo 迁移到完整声明 API 的差异已同步处理。文本变化事件使用 `Rc<str>`，复选框使用 `on_is_checked_changed`，并将可选布尔值转换为组件消息。
 
-上游实现面向 WinUI 3 和 Windows App Runtime。当前工作区已通过编译、文档测试、demo 构建检查，并在本机通过 `winapp run` 启动 gallery。控件交互和长时间运行仍需在实际设备上继续验证。
-
-示例迁移包括完整 gallery，以及 `reactor-counter`、`reactor-controlled`、`reactor-component-input` 和 `reactor-async-state`。gallery 的 AppX 清单使用 `Windows.FullTrustApplication`、`runFullTrust` 和 `Microsoft.WindowsAppRuntime.2` 依赖。packaged full-trust 入口在线程初始化时可能已经处于 MTA，reactor 会释放该 apartment 后重新初始化 STA，以满足 WinUI 要求。
+上游实现面向 WinUI 3 和 Windows App Runtime。当前工作区已通过编译、文档测试和 demo 构建检查，但尚未在本机启动 AppX。UWP 清单和运行时入口仍需在实际设备上验证。
 
 验证命令：
 
