@@ -32,6 +32,51 @@ struct Gallery {
     volume: f64,
 }
 
+#[derive(Clone, PartialEq)]
+struct SummaryCardInput {
+    title: String,
+    value: String,
+}
+
+#[derive(Clone)]
+enum SummaryCardMessage {
+    Pressed,
+}
+
+struct SummaryCard {
+    presses: u32,
+}
+
+impl Component for SummaryCard {
+    type Input = SummaryCardInput;
+    type Message = SummaryCardMessage;
+
+    fn create(_: &SummaryCardInput, _: &ComponentContext<Self>) -> Self {
+        Self { presses: 0 }
+    }
+
+    fn update(&mut self, message: SummaryCardMessage, _: &ComponentContext<Self>) {
+        if matches!(message, SummaryCardMessage::Pressed) {
+            self.presses += 1;
+        }
+    }
+
+    fn view(&self, input: &SummaryCardInput, context: &mut ViewContext<Self>) -> View {
+        StackPanel::new()
+            .spacing(4.0)
+            .children(vec![
+                View::from(TextBlock::new().text(input.title.clone()).font_size(18.0)),
+                View::from(TextBlock::new().text(input.value.clone())),
+                View::from(
+                    Button::new()
+                        .content(format!("Child action ({})", self.presses))
+                        .on_click(context.message(SummaryCardMessage::Pressed)),
+                ),
+            ])
+            .into()
+    }
+}
+
 impl Component for Gallery {
     type Input = ();
     type Message = Message;
@@ -122,6 +167,10 @@ impl Gallery {
                     if self.enabled { "On" } else { "Off" }
                 ))),
                 View::from(TextBlock::new().text(format!("Slider value: {:.0}%", self.volume))),
+                View::component::<SummaryCard>(SummaryCardInput {
+                    title: "Retained child component".to_owned(),
+                    value: format!("The child receives the current count {}.", self.count),
+                }),
             ])
             .into()
     }

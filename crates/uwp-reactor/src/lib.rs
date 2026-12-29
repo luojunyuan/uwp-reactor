@@ -23,7 +23,7 @@ pub mod projection {
 }
 
 pub mod application {
-    pub use crate::component::{Component, ComponentContext, ViewContext};
+    pub use crate::component::{Component, ComponentContext, ComponentSender, ViewContext};
 }
 
 pub mod xaml {
@@ -31,20 +31,22 @@ pub mod xaml {
 }
 
 pub mod prelude {
-    pub use crate::application::{Component, ComponentContext, ViewContext};
+    pub use crate::application::{Component, ComponentContext, ComponentSender, ViewContext};
     pub use crate::controls::{
         Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
         ToggleSwitch,
     };
-    pub use crate::declaration::{IntoViews, View};
-    pub use crate::{App, Error, Result};
+    pub use crate::declaration::{IntoViews, Key, KeyedView, View, keyed};
+    pub use crate::{App, ComponentNode, Error, Result, component};
 }
 
 pub use app::App;
-pub use component::{Callback, Component, ComponentContext, ViewContext};
+pub use component::{
+    Callback, Component, ComponentContext, ComponentNode, ComponentSender, ViewContext, component,
+};
 pub use controls::{
     Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
     ToggleSwitch,
 };
-pub use declaration::{IntoViews, View};
+pub use declaration::{IntoViews, Key, KeyedView, View, keyed};
 pub use windows_core::{Error, Result};

@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use crate::declaration::{Node, View};
 use crate::ir::{EventRegistration, MountedNode, NodeKind};
-use crate::native::{Runtime, dispatch};
+use crate::native::{Runtime, dispatch_path};
 use crate::xaml::{
     Button, CheckBox, IButtonBase, IContentControl, IPanel, IRangeBase, ISlider, IStackPanel,
     IStackPanel4, ITextBlock, ITextBox, ITextBox2, IToggleButton, IToggleSwitch,
@@ -16,11 +16,11 @@ pub(crate) fn render<C: Component>(runtime: &Arc<Mutex<Runtime<C>>>) -> Result<(
     let weak = Arc::downgrade(runtime);
     let (view, old_root, window) = {
         let mut runtime = runtime.lock().expect("runtime mutex poisoned");
-        let mut context = crate::component::ViewContext::new({
+        let dispatcher = {
             let weak = weak.clone();
-            move |message| dispatch(&weak, message)
-        });
-        let view = runtime.component.view(&runtime.input, &mut context);
+            Arc::new(move |path, message| dispatch_path(&weak, path, message))
+        };
+        let view = runtime.view(dispatcher);
         (view, runtime.root.take(), runtime.window.clone())
     };
 
@@ -35,14 +35,26 @@ fn reconcile_node<C: Component>(
     old: Option<MountedNode>,
     runtime: &Weak<Mutex<Runtime<C>>>,
 ) -> Result<MountedNode> {
-    let kind = node_kind(view.node());
+    let mut key = view.key().cloned();
+    let mut node = view.0;
+    while let Node::Keyed {
+        key: inner_key,
+        node: inner_node,
+    } = node
+    {
+        if key.is_none() {
+            key = Some(inner_key);
+        }
+        node = *inner_node;
+    }
+    let kind = node_kind(&node);
     let mut mounted = match old {
-        Some(old) if old.kind == kind => old,
-        _ => MountedNode::new(kind, create_element(view.node())?),
+        Some(old) if old.kind == kind && old.key == key => old,
+        _ => MountedNode::new(kind, key, create_element(&node)?),
     };
     mounted.event_revokers.clear();
 
-    match view.0 {
+    match node {
         Node::TextBlock { text, font_size } => {
             let text_block: TextBlock = mounted.element.cast()?;
             let text_block: ITextBlock = text_block.cast()?;
@@ -204,6 +216,13 @@ fn reconcile_node<C: Component>(
             range.SetValue(value)?;
             mounted.children.clear();
         }
+        Node::Component(_) => {
+            return Err(windows_core::Error::new(
+                windows_core::HRESULT(0x80004005u32 as i32),
+                "component declaration was not expanded before native reconciliation",
+            ));
+        }
+        Node::Keyed { .. } => unreachable!("key wrappers are removed before reconciliation"),
     }
 
     Ok(mounted)
@@ -211,6 +230,7 @@ fn reconcile_node<C: Component>(
 
 fn node_kind(node: &Node) -> NodeKind {
     match node {
+        Node::Keyed { node, .. } => node_kind(node),
         Node::TextBlock { .. } => NodeKind::TextBlock,
         Node::Button { .. } => NodeKind::Button,
         Node::StackPanel { .. } => NodeKind::StackPanel,
@@ -219,11 +239,13 @@ fn node_kind(node: &Node) -> NodeKind {
         Node::ToggleSwitch { .. } => NodeKind::ToggleSwitch,
         Node::Slider { .. } => NodeKind::Slider,
         Node::ProgressBar { .. } => NodeKind::ProgressBar,
+        Node::Component(_) => panic!("component declaration was not expanded"),
     }
 }
 
 fn create_element(node: &Node) -> Result<UIElement> {
     match node {
+        Node::Keyed { node, .. } => create_element(node),
         Node::TextBlock { .. } => Ok(TextBlock::new()?.cast()?),
         Node::Button { .. } => Ok(Button::new()?.cast()?),
         Node::StackPanel { .. } => Ok(StackPanel::new()?.cast()?),
@@ -232,5 +254,9 @@ fn create_element(node: &Node) -> Result<UIElement> {
         Node::ToggleSwitch { .. } => Ok(ToggleSwitch::new()?.cast()?),
         Node::Slider { .. } => Ok(Slider::new()?.cast()?),
         Node::ProgressBar { .. } => Ok(ProgressBar::new()?.cast()?),
+        Node::Component(_) => Err(windows_core::Error::new(
+            windows_core::HRESULT(0x80004005u32 as i32),
+            "component declaration cannot be created as a native element",
+        )),
     }
 }

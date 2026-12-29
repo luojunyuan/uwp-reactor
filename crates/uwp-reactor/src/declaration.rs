@@ -1,10 +1,190 @@
-use crate::component::Callback;
+use std::fmt;
+
+use crate::component::{Callback, ComponentNode};
+
+/// Stable identity used by component and view reconciliation.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct Key(String);
+
+impl Key {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for Key {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl From<&str> for Key {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+
+impl From<String> for Key {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+
+impl From<u64> for Key {
+    fn from(value: u64) -> Self {
+        Self(value.to_string())
+    }
+}
+
+impl From<u32> for Key {
+    fn from(value: u32) -> Self {
+        Self(value.to_string())
+    }
+}
+
+impl From<usize> for Key {
+    fn from(value: usize) -> Self {
+        Self(value.to_string())
+    }
+}
 
 #[derive(Clone)]
 pub struct View(pub(crate) Node);
 
+impl PartialEq for View {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+impl PartialEq for Node {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::Keyed {
+                    key: left,
+                    node: left_node,
+                },
+                Self::Keyed {
+                    key: right,
+                    node: right_node,
+                },
+            ) => left == right && left_node == right_node,
+            (Self::Component(left), Self::Component(right)) => left.key == right.key,
+            (
+                Self::TextBlock {
+                    text: left_text,
+                    font_size: left_size,
+                },
+                Self::TextBlock {
+                    text: right_text,
+                    font_size: right_size,
+                },
+            ) => left_text == right_text && left_size == right_size,
+            (Self::Button { content: left, .. }, Self::Button { content: right, .. }) => {
+                left == right
+            }
+            (
+                Self::StackPanel {
+                    orientation: left_orientation,
+                    spacing: left_spacing,
+                    children: left_children,
+                },
+                Self::StackPanel {
+                    orientation: right_orientation,
+                    spacing: right_spacing,
+                    children: right_children,
+                },
+            ) => {
+                left_orientation == right_orientation
+                    && left_spacing == right_spacing
+                    && left_children == right_children
+            }
+            (
+                Self::TextBox {
+                    text: left_text,
+                    placeholder: left_placeholder,
+                    ..
+                },
+                Self::TextBox {
+                    text: right_text,
+                    placeholder: right_placeholder,
+                    ..
+                },
+            ) => left_text == right_text && left_placeholder == right_placeholder,
+            (
+                Self::CheckBox {
+                    content: left_content,
+                    is_checked: left_checked,
+                    ..
+                },
+                Self::CheckBox {
+                    content: right_content,
+                    is_checked: right_checked,
+                    ..
+                },
+            ) => left_content == right_content && left_checked == right_checked,
+            (
+                Self::ToggleSwitch {
+                    header: left_header,
+                    is_on: left_on,
+                    ..
+                },
+                Self::ToggleSwitch {
+                    header: right_header,
+                    is_on: right_on,
+                    ..
+                },
+            ) => left_header == right_header && left_on == right_on,
+            (
+                Self::Slider {
+                    minimum: left_minimum,
+                    maximum: left_maximum,
+                    step_frequency: left_step,
+                    value: left_value,
+                    ..
+                },
+                Self::Slider {
+                    minimum: right_minimum,
+                    maximum: right_maximum,
+                    step_frequency: right_step,
+                    value: right_value,
+                    ..
+                },
+            ) => {
+                left_minimum == right_minimum
+                    && left_maximum == right_maximum
+                    && left_step == right_step
+                    && left_value == right_value
+            }
+            (
+                Self::ProgressBar {
+                    minimum: left_minimum,
+                    maximum: left_maximum,
+                    value: left_value,
+                },
+                Self::ProgressBar {
+                    minimum: right_minimum,
+                    maximum: right_maximum,
+                    value: right_value,
+                },
+            ) => {
+                left_minimum == right_minimum
+                    && left_maximum == right_maximum
+                    && left_value == right_value
+            }
+            _ => false,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) enum Node {
+    Keyed {
+        key: Key,
+        node: Box<Node>,
+    },
+    Component(ComponentNode),
     TextBlock {
         text: String,
         font_size: f64,
@@ -55,8 +235,11 @@ impl View {
         })
     }
 
-    pub(crate) fn node(&self) -> &Node {
-        &self.0
+    pub(crate) fn key(&self) -> Option<&Key> {
+        match &self.0 {
+            Node::Keyed { key, .. } => Some(key),
+            _ => None,
+        }
     }
 }
 
@@ -70,6 +253,40 @@ impl From<&str> for View {
     fn from(value: &str) -> Self {
         Self::text(value)
     }
+}
+
+impl From<ComponentNode> for View {
+    fn from(value: ComponentNode) -> Self {
+        Self(Node::Component(value))
+    }
+}
+
+/// A view carrying an explicit reconciliation key.
+#[derive(Clone)]
+pub struct KeyedView(View);
+
+impl KeyedView {
+    pub fn new(key: impl Into<Key>, view: impl Into<View>) -> Self {
+        keyed(key, view)
+    }
+
+    pub(crate) fn view(self) -> View {
+        self.0
+    }
+}
+
+impl From<KeyedView> for View {
+    fn from(value: KeyedView) -> Self {
+        value.view()
+    }
+}
+
+pub fn keyed(key: impl Into<Key>, view: impl Into<View>) -> KeyedView {
+    let view = view.into();
+    KeyedView(View(Node::Keyed {
+        key: key.into(),
+        node: Box::new(view.0),
+    }))
 }
 
 pub trait IntoViews {
