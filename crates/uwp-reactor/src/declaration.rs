@@ -95,9 +95,18 @@ impl PartialEq for Node {
                     font_size: right_size,
                 },
             ) => left_text == right_text && left_size == right_size,
-            (Self::Button { content: left, .. }, Self::Button { content: right, .. }) => {
-                left == right
-            }
+            (
+                Self::Button {
+                    content: left_content,
+                    is_enabled: left_enabled,
+                    ..
+                },
+                Self::Button {
+                    content: right_content,
+                    is_enabled: right_enabled,
+                    ..
+                },
+            ) => left_content == right_content && left_enabled == right_enabled,
             (
                 Self::StackPanel {
                     orientation: left_orientation,
@@ -210,6 +219,7 @@ pub(crate) enum Node {
     },
     Button {
         content: String,
+        is_enabled: bool,
         on_click: Option<Callback<()>>,
     },
     StackPanel {

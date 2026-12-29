@@ -2,10 +2,10 @@ use std::sync::{Arc, Mutex, Weak};
 
 use crate::declaration::{Node, View};
 use crate::ir::{EventRegistration, MountedNode, NodeKind};
-use crate::native::{Runtime, dispatch_path};
+use crate::native::{Runtime, drain_messages, message_dispatcher};
 use crate::xaml::{
-    Button, CheckBox, IButtonBase, IContentControl, IPanel, IRangeBase, ISlider, IStackPanel,
-    IStackPanel4, ITextBlock, ITextBox, ITextBox2, IToggleButton, IToggleSwitch,
+    Button, CheckBox, IButtonBase, IContentControl, IControl, IPanel, IRangeBase, ISlider,
+    IStackPanel, IStackPanel4, ITextBlock, ITextBox, ITextBox2, IToggleButton, IToggleSwitch,
     Orientation as XamlOrientation, ProgressBar, PropertyValue, RangeBaseValueChangedEventArgs,
     Slider, StackPanel, TextBlock, TextBox, ToggleSwitch, UIElement,
 };
@@ -14,19 +14,21 @@ use windows_core::Interface;
 
 pub(crate) fn render<C: Component>(runtime: &Arc<Mutex<Runtime<C>>>) -> Result<()> {
     let weak = Arc::downgrade(runtime);
+    let dispatcher = message_dispatcher(runtime);
     let (view, old_root, window) = {
         let mut runtime = runtime.lock().expect("runtime mutex poisoned");
-        let dispatcher = {
-            let weak = weak.clone();
-            Arc::new(move |path, message| dispatch_path(&weak, path, message))
-        };
         let view = runtime.view(dispatcher);
         (view, runtime.root.take(), runtime.window.clone())
     };
 
     let mounted = reconcile_node(view, old_root, &weak)?;
     window.set_content(&mounted.element)?;
-    runtime.lock().expect("runtime mutex poisoned").root = Some(mounted);
+    let queue = {
+        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
+        runtime.root = Some(mounted);
+        runtime.message_queue.clone()
+    };
+    drain_messages(&weak, &queue);
     Ok(())
 }
 
@@ -62,11 +64,16 @@ fn reconcile_node<C: Component>(
             text_block.SetFontSize(font_size)?;
             mounted.children.clear();
         }
-        Node::Button { content, on_click } => {
+        Node::Button {
+            content,
+            is_enabled,
+            on_click,
+        } => {
             let button: Button = mounted.element.cast()?;
             let content_value = PropertyValue::CreateString(&content)?;
             let content_control: IContentControl = button.cast()?;
             content_control.SetContent(&content_value)?;
+            button.cast::<IControl>()?.SetIsEnabled(is_enabled)?;
             if let Some(callback) = on_click {
                 let callback = callback.clone();
                 let revoker = button
@@ -92,10 +99,33 @@ fn reconcile_node<C: Component>(
             let children_collection = panel.cast::<IPanel>()?.Children()?;
             children_collection.Clear()?;
 
-            let mut old_children = std::mem::take(&mut mounted.children).into_iter();
+            let mut old_children = std::mem::take(&mut mounted.children)
+                .into_iter()
+                .map(Some)
+                .collect::<Vec<_>>();
+            let mut next_unkeyed = 0;
             let mut reconciled = Vec::with_capacity(children.len());
             for child in children {
-                let child = reconcile_node(child, old_children.next(), runtime)?;
+                let child_key = child.key().cloned();
+                let old_index = if let Some(child_key) = child_key {
+                    old_children.iter().position(|old| {
+                        old.as_ref()
+                            .is_some_and(|old| old.key.as_ref() == Some(&child_key))
+                    })
+                } else {
+                    let index = old_children
+                        .iter()
+                        .enumerate()
+                        .skip(next_unkeyed)
+                        .find(|(_, old)| old.as_ref().is_some_and(|old| old.key.is_none()))
+                        .map(|(index, _)| index);
+                    if let Some(index) = index {
+                        next_unkeyed = index + 1;
+                    }
+                    index
+                };
+                let old = old_index.and_then(|index| old_children[index].take());
+                let child = reconcile_node(child, old, runtime)?;
                 children_collection.Append(&child.element)?;
                 reconciled.push(child);
             }

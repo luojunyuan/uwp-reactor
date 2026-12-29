@@ -42,10 +42,6 @@ pub struct ComponentContext<C: Component> {
 }
 
 impl<C: Component> ComponentContext<C> {
-    pub(crate) fn new(input: C::Input) -> Self {
-        Self::with_sender(input, Arc::new(|_| {}))
-    }
-
     pub(crate) fn with_sender(
         input: C::Input,
         send: Arc<dyn Fn(C::Message) + Send + Sync>,
@@ -72,12 +68,30 @@ impl<C: Component> ComponentContext<C> {
         Callback::new(move |value| send(map(value)))
     }
 
+    pub fn forward(&self) -> Callback<C::Message> {
+        let send = Arc::clone(&self.send);
+        Callback::new(move |message| send(message))
+    }
+
     pub fn message(&self, message: C::Message) -> Callback<()>
     where
         C::Message: Clone + Send + Sync + 'static,
     {
         let send = Arc::clone(&self.send);
         Callback::new(move |()| send(message.clone()))
+    }
+
+    pub fn spawn_background(
+        &self,
+        work: impl FnOnce() -> C::Message + Send + 'static,
+    ) -> std::thread::JoinHandle<()>
+    where
+        C::Message: Send,
+    {
+        let sender = self.sender();
+        std::thread::spawn(move || {
+            let _ = sender.send(work());
+        })
     }
 }
 
@@ -106,6 +120,11 @@ impl<C: Component> ViewContext<C> {
     ) -> Callback<T> {
         let send = Arc::clone(&self.send);
         Callback::new(move |value| send(map(value)))
+    }
+
+    pub fn forward(&self) -> Callback<C::Message> {
+        let send = Arc::clone(&self.send);
+        Callback::new(move |message| send(message))
     }
 
     pub fn message(&self, message: C::Message) -> Callback<()>
@@ -220,6 +239,13 @@ impl<M: 'static> ComponentSender<M> {
         Callback::new(move |value| {
             let _ = send.send(map(value));
         })
+    }
+
+    pub fn forward(&self) -> Callback<M>
+    where
+        M: Send,
+    {
+        self.callback(std::convert::identity)
     }
 
     pub fn message(&self, message: M) -> Callback<()>

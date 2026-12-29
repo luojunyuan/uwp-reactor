@@ -1,0 +1,13 @@
+[package]
+name = "uwp-controlled"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+uwp-reactor = { workspace = true }
+
+[[bin]]
+name = "controlled"
+path = "src/main.rs"

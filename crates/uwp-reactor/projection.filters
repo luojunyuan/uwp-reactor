@@ -1,11 +1,15 @@
 Windows::Foundation::PropertyValue::CreateString
 Windows::UI::Xaml::Application::Start
 Windows::UI::Xaml::ApplicationInitializationCallback
+Windows::UI::Core::CoreDispatcher::RunAsync
+Windows::UI::Core::CoreDispatcherPriority
+Windows::UI::Core::DispatchedHandler
 Windows::UI::Xaml::IApplicationFactory::CreateInstance
 Windows::UI::Xaml::IApplicationOverrides
 Windows::UI::Xaml::UIElement
 Windows::UI::Xaml::Window::Current
 Windows::UI::Xaml::IWindow::{Activate, Close, Content}
+Windows::UI::Xaml::IWindow::Dispatcher
 Windows::UI::Xaml::Controls::Button::CreateInstance
 Windows::UI::Xaml::Controls::CheckBox::CreateInstance
 Windows::UI::Xaml::Controls::ProgressBar::CreateInstance
@@ -18,6 +22,7 @@ Windows::UI::Xaml::Controls::ToggleSwitch::CreateInstance
 Windows::UI::Xaml::Controls::Orientation
 Windows::UI::Xaml::Controls::IPanel::Children
 Windows::UI::Xaml::Controls::IContentControl::Content
+Windows::UI::Xaml::Controls::IControl::IsEnabled
 Windows::UI::Xaml::Controls::IStackPanel::Orientation
 Windows::UI::Xaml::Controls::IStackPanel4::Spacing
 Windows::UI::Xaml::Controls::ITextBlock::{FontSize, Text}

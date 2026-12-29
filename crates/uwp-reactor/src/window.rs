@@ -1,5 +1,7 @@
+use std::sync::{Arc, Mutex};
+
 use crate::Result;
-use crate::xaml::{UIElement, Window};
+use crate::xaml::{CoreDispatcherPriority, DispatchedHandler, UIElement, Window};
 
 #[derive(Clone, Debug)]
 pub struct WindowHandle(pub(crate) Window);
@@ -19,5 +21,22 @@ impl WindowHandle {
 
     pub(crate) fn activate(&self) -> Result<()> {
         self.0.Activate()
+    }
+
+    pub(crate) fn dispatch(&self, work: impl FnOnce() + Send + 'static) -> Result<()> {
+        let work = Arc::new(Mutex::new(Some(work)));
+        let handler = DispatchedHandler::new(move || {
+            if let Some(work) = work
+                .lock()
+                .expect("UWP dispatcher callback mutex poisoned")
+                .take()
+            {
+                work();
+            }
+        });
+        self.0
+            .Dispatcher()?
+            .RunAsync(CoreDispatcherPriority::Normal, &handler)?;
+        Ok(())
     }
 }

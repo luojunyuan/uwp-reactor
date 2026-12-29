@@ -1,5 +1,13 @@
 [workspace]
-members = ["crates/uwp-reactor", "examples/demo-gallery"]
+members = [
+    "crates/uwp-reactor",
+    "examples/demo-gallery",
+    "examples/counter",
+    "examples/component-input",
+    "examples/controlled",
+    "examples/async-state",
+    "examples/context",
+]
 exclude = ["reference/windows-rs"]
 resolver = "3"
 

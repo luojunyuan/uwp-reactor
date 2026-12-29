@@ -21,7 +21,8 @@ new reconciliation pass.
 
 `ComponentSender` exposes the typed message channel from either lifecycle context. `Context<T>` and
 `provide` carry typed values through a view subtree, which keeps shared state separate from native
-controls.
+controls. `forward`, `message`, and `callback` keep event-to-message wiring typed. Background work
+queues a message and uses the UWP `CoreDispatcher` before touching the retained XAML tree.
 
 ## UWP boundary
 
@@ -35,6 +36,9 @@ The current UWP control surface contains `TextBlock`, `TextBox`, `Button`, `Chec
 `ToggleSwitch`, `Slider`, `ProgressBar`, and `StackPanel`. New controls should be added by extending
 the UWP projection filter and the native reconciliation table while keeping the declaration and
 component layers unchanged.
+
+The migrated examples are `counter`, `component-input`, `controlled`, `async-state`, and `context`.
+`demo-gallery` combines the same patterns in one packaged application.
 
 ## Verification
 

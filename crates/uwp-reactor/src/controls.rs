@@ -42,10 +42,21 @@ impl From<TextBlock> for View {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Button {
     content: String,
+    is_enabled: bool,
     on_click: Option<Callback<()>>,
+}
+
+impl Default for Button {
+    fn default() -> Self {
+        Self {
+            content: String::new(),
+            is_enabled: true,
+            on_click: None,
+        }
+    }
 }
 
 impl Button {
@@ -55,6 +66,11 @@ impl Button {
 
     pub fn content(mut self, content: impl Into<String>) -> Self {
         self.content = content.into();
+        self
+    }
+
+    pub fn is_enabled(mut self, is_enabled: bool) -> Self {
+        self.is_enabled = is_enabled;
         self
     }
 
@@ -68,6 +84,7 @@ impl From<Button> for View {
     fn from(value: Button) -> Self {
         Self(Node::Button {
             content: value.content,
+            is_enabled: value.is_enabled,
             on_click: value.on_click,
         })
     }

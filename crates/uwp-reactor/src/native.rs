@@ -1,5 +1,5 @@
 use std::any::Any;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, Weak};
 
 use crate::component::{
@@ -18,17 +18,24 @@ pub(crate) struct Runtime<C: Component> {
     pub(crate) component: C,
     pub(crate) window: WindowHandle,
     pub(crate) root: Option<MountedNode>,
+    pub(crate) message_queue: Arc<Mutex<VecDeque<PendingMessage>>>,
     components: HashMap<Vec<Key>, Box<dyn ErasedComponent>>,
     seen_components: HashSet<Vec<Key>>,
 }
 
 impl<C: Component> Runtime<C> {
-    fn new(input: C::Input, component: C, window: WindowHandle) -> Self {
+    fn new(
+        input: C::Input,
+        component: C,
+        window: WindowHandle,
+        message_queue: Arc<Mutex<VecDeque<PendingMessage>>>,
+    ) -> Self {
         Self {
             input,
             component,
             window,
             root: None,
+            message_queue,
             components: HashMap::new(),
             seen_components: HashSet::new(),
         }
@@ -135,6 +142,102 @@ impl<C: Component> Runtime<C> {
     }
 }
 
+pub(crate) struct PendingMessage(pub(crate) Vec<Key>, pub(crate) Box<dyn Any + Send>);
+
+fn enqueue_message(
+    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
+    path: Vec<Key>,
+    message: Box<dyn Any + Send>,
+) {
+    queue
+        .lock()
+        .expect("component message queue mutex poisoned")
+        .push_back(PendingMessage(path, message));
+}
+
+pub(crate) fn message_dispatcher<C: Component>(
+    runtime: &Arc<Mutex<Runtime<C>>>,
+) -> MessageDispatcher {
+    let weak = Arc::downgrade(runtime);
+    let (queue, window) = {
+        let runtime = runtime.lock().expect("runtime mutex poisoned");
+        (runtime.message_queue.clone(), runtime.window.clone())
+    };
+    message_dispatcher_from_parts(weak, queue, window)
+}
+
+fn message_dispatcher_from_parts<C: Component>(
+    weak: Weak<Mutex<Runtime<C>>>,
+    queue: Arc<Mutex<VecDeque<PendingMessage>>>,
+    window: WindowHandle,
+) -> MessageDispatcher {
+    Arc::new(move |path, message| {
+        enqueue_message(&queue, path, message);
+        schedule_drain(&weak, &queue, &window);
+    })
+}
+
+fn schedule_drain<C: Component>(
+    weak: &Weak<Mutex<Runtime<C>>>,
+    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
+    window: &WindowHandle,
+) {
+    let weak = weak.clone();
+    let queue = queue.clone();
+    if let Err(error) = window.dispatch(move || drain_messages(&weak, &queue)) {
+        eprintln!("uwp-reactor dispatcher failed: {error}");
+    }
+}
+
+pub(crate) fn drain_messages<C: Component>(
+    weak: &Weak<Mutex<Runtime<C>>>,
+    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
+) {
+    let Some(runtime) = weak.upgrade() else {
+        return;
+    };
+    loop {
+        let Some(PendingMessage(path, message)) = queue
+            .lock()
+            .expect("component message queue mutex poisoned")
+            .pop_front()
+        else {
+            return;
+        };
+        let Ok(mut state) = runtime.try_lock() else {
+            queue
+                .lock()
+                .expect("component message queue mutex poisoned")
+                .push_front(PendingMessage(path, message));
+            return;
+        };
+        let dispatcher =
+            message_dispatcher_from_parts(weak.clone(), queue.clone(), state.window.clone());
+        if path.is_empty() {
+            let message = message
+                .downcast::<C::Message>()
+                .unwrap_or_else(|_| panic!("root component message type changed"));
+            let input = state.input.clone();
+            let sender = {
+                let dispatcher = Arc::clone(&dispatcher);
+                Arc::new(move |message: C::Message| {
+                    dispatcher(Vec::new(), Box::new(message));
+                })
+            };
+            state
+                .component
+                .update(*message, &ComponentContext::with_sender(input, sender));
+        } else if let Some(component) = state.components.get_mut(&path) {
+            component.update(message);
+        }
+        drop(state);
+        if let Err(error) = crate::reconcile::render(&runtime) {
+            eprintln!("uwp-reactor render failed: {error}");
+            return;
+        }
+    }
+}
+
 fn positional_key(path: &[Key], position: usize) -> Key {
     let mut value = String::from("__component");
     for key in path {
@@ -146,59 +249,39 @@ fn positional_key(path: &[Key], position: usize) -> Key {
     value.into()
 }
 
-pub(crate) fn dispatch_path<C: Component>(
-    runtime: &Weak<Mutex<Runtime<C>>>,
-    path: Vec<Key>,
-    message: Box<dyn Any + Send>,
-) {
-    let Some(runtime) = runtime.upgrade() else {
-        return;
-    };
-    {
-        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
-        if path.is_empty() {
-            let message = message
-                .downcast::<C::Message>()
-                .unwrap_or_else(|_| panic!("root component message type changed"));
-            let input = runtime.input.clone();
-            runtime
-                .component
-                .update(*message, &ComponentContext::new(input));
-        } else if let Some(component) = runtime.components.get_mut(&path) {
-            component.update(message);
-        } else {
-            return;
-        }
-    }
-    if let Err(error) = crate::reconcile::render(&runtime) {
-        eprintln!("uwp-reactor render failed: {error}");
-    }
-}
-
 impl ApplicationRuntime {
     pub(crate) fn run_component<C: Component>(input: C::Input) -> Result<()> {
         crate::app::start::<C>(input)
     }
 
     pub(crate) fn launch<C: Component>(input: C::Input) -> Result<Arc<Mutex<Runtime<C>>>> {
+        let window = WindowHandle::current()?;
+        let message_queue = Arc::new(Mutex::new(VecDeque::new()));
         let target = Arc::new(Mutex::new(None::<Weak<Mutex<Runtime<C>>>>));
         let target_for_sender = Arc::clone(&target);
+        let queue_for_sender = Arc::clone(&message_queue);
+        let window_for_sender = window.clone();
         let sender = Arc::new(move |message: C::Message| {
-            let target = target_for_sender
+            enqueue_message(&queue_for_sender, Vec::new(), Box::new(message));
+            if let Some(weak) = target_for_sender
                 .lock()
-                .expect("root component sender mutex poisoned")
-                .clone();
-            if let Some(target) = target {
-                dispatch_path(&target, Vec::new(), Box::new(message));
+                .expect("root component target mutex poisoned")
+                .clone()
+            {
+                schedule_drain(&weak, &queue_for_sender, &window_for_sender);
             }
         });
         let component = C::create(
             &input,
             &ComponentContext::with_sender(input.clone(), sender),
         );
-        let window = WindowHandle::current()?;
-        let runtime = Arc::new(Mutex::new(Runtime::new(input, component, window.clone())));
-        *target.lock().expect("root component sender mutex poisoned") =
+        let runtime = Arc::new(Mutex::new(Runtime::new(
+            input,
+            component,
+            window.clone(),
+            message_queue,
+        )));
+        *target.lock().expect("root component target mutex poisoned") =
             Some(Arc::downgrade(&runtime));
         crate::reconcile::render(&runtime)?;
         window.activate()?;
