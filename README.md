@@ -19,18 +19,6 @@ winapp run .\target\x86_64-uwp-windows-msvc\debug --manifest .\examples\demo-gal
 The runtime model and the UWP-specific port boundary are documented in
 [`docs/uwp-reactor-architecture.md`](docs/uwp-reactor-architecture.md).
 
-The migrated tag 101 samples are available as `uwp-counter`, `uwp-component-input`,
-`uwp-controlled`, `uwp-async-state`, and `uwp-context`. Build them for UWP with
-
-```powershell
-cargo check --workspace
-cargo build -p uwp-counter --target x86_64-uwp-windows-msvc
-cargo build -p uwp-component-input --target x86_64-uwp-windows-msvc
-cargo build -p uwp-controlled --target x86_64-uwp-windows-msvc
-cargo build -p uwp-async-state --target x86_64-uwp-windows-msvc
-cargo build -p uwp-context --target x86_64-uwp-windows-msvc
-```
-
 For ARM64
 
 ```powershell
