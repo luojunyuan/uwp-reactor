@@ -1,9 +1,23 @@
-use std::any::{Any, TypeId};
+use std::any::Any;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::declaration::{Key, KeyedView, Node, View, keyed};
+
+pub mod context;
+pub mod effects;
+#[allow(dead_code)]
+pub(crate) mod messaging;
+pub mod provider;
+pub(crate) mod scope;
+pub mod tasks;
+
+pub use effects::EffectKey;
+pub(crate) use messaging::{MessageDispatcher, MessageQueue, PendingMessage, SharedQueue};
+#[allow(unused_imports)]
+pub(crate) use scope::{ErasedComponent, ErasedFactory, TypedFactory};
+pub use tasks::{CancellationToken, ComponentTask, TaskGroup};
 
 /// A callback that can be attached to a UWP event.
 ///
@@ -38,15 +52,17 @@ impl<T: Send + 'static> Callback<T> {
 /// Context passed to component lifecycle methods.
 pub struct ComponentContext<C: Component> {
     input: C::Input,
-    send: Arc<dyn Fn(C::Message) + Send + Sync>,
+    send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
+    tasks: tasks::TaskGroup,
 }
 
 impl<C: Component> ComponentContext<C> {
-    pub(crate) fn with_sender(
+    pub(crate) fn with_sender_and_tasks(
         input: C::Input,
-        send: Arc<dyn Fn(C::Message) + Send + Sync>,
+        send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
+        tasks: tasks::TaskGroup,
     ) -> Self {
-        Self { input, send }
+        Self { input, send, tasks }
     }
 
     /// Returns the input currently applied to the component.
@@ -65,12 +81,16 @@ impl<C: Component> ComponentContext<C> {
         map: impl Fn(T) -> C::Message + Send + Sync + 'static,
     ) -> Callback<T> {
         let send = Arc::clone(&self.send);
-        Callback::new(move |value| send(map(value)))
+        Callback::new(move |value| {
+            let _ = send(map(value));
+        })
     }
 
     pub fn forward(&self) -> Callback<C::Message> {
         let send = Arc::clone(&self.send);
-        Callback::new(move |message| send(message))
+        Callback::new(move |message| {
+            let _ = send(message);
+        })
     }
 
     pub fn message(&self, message: C::Message) -> Callback<()>
@@ -78,7 +98,9 @@ impl<C: Component> ComponentContext<C> {
         C::Message: Clone + Send + Sync + 'static,
     {
         let send = Arc::clone(&self.send);
-        Callback::new(move |()| send(message.clone()))
+        Callback::new(move |()| {
+            let _ = send(message.clone());
+        })
     }
 
     pub fn spawn_background(
@@ -93,19 +115,48 @@ impl<C: Component> ComponentContext<C> {
             let _ = sender.send(work());
         })
     }
+
+    pub fn spawn_background_with_token(
+        &self,
+        work: impl FnOnce(CancellationToken) -> C::Message + Send + 'static,
+    ) -> ComponentTask
+    where
+        C::Message: Send,
+    {
+        let sender = self.sender();
+        self.tasks.spawn(move |token| {
+            let message = work(token.clone());
+            if !token.is_cancelled() {
+                let _ = sender.send(message);
+            }
+        })
+    }
+
+    pub fn cancel_background_tasks(&self) {
+        self.tasks.cancel_all();
+    }
 }
 
 pub struct ViewContext<C: Component> {
-    send: Arc<dyn Fn(C::Message) + Send + Sync>,
+    send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
     contexts: ContextEnvironment,
+    effects: effects::EffectDraft,
 }
 
 impl<C: Component> ViewContext<C> {
     pub(crate) fn with_contexts(
-        send: Arc<dyn Fn(C::Message) + Send + Sync>,
+        send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
         contexts: ContextEnvironment,
     ) -> Self {
-        Self { send, contexts }
+        Self {
+            send,
+            contexts,
+            effects: effects::EffectDraft::default(),
+        }
+    }
+
+    pub(crate) fn commit_effects(self, slots: &mut Vec<effects::EffectSlot>) {
+        self.effects.commit(slots);
     }
 
     pub fn sender(&self) -> ComponentSender<C::Message> {
@@ -119,12 +170,16 @@ impl<C: Component> ViewContext<C> {
         map: impl Fn(T) -> C::Message + Send + Sync + 'static,
     ) -> Callback<T> {
         let send = Arc::clone(&self.send);
-        Callback::new(move |value| send(map(value)))
+        Callback::new(move |value| {
+            let _ = send(map(value));
+        })
     }
 
     pub fn forward(&self) -> Callback<C::Message> {
         let send = Arc::clone(&self.send);
-        Callback::new(move |message| send(message))
+        Callback::new(move |message| {
+            let _ = send(message);
+        })
     }
 
     pub fn message(&self, message: C::Message) -> Callback<()>
@@ -132,7 +187,21 @@ impl<C: Component> ViewContext<C> {
         C::Message: Clone + Send + Sync + 'static,
     {
         let send = Arc::clone(&self.send);
-        Callback::new(move |()| send(message.clone()))
+        Callback::new(move |()| {
+            let _ = send(message.clone());
+        })
+    }
+
+    /// Registers an effect for the current component scope.
+    pub fn use_effect<D>(
+        &mut self,
+        key: impl Into<EffectKey>,
+        dependency: D,
+        setup: impl FnOnce() -> Option<effects::EffectCleanup> + Send + 'static,
+    ) where
+        D: PartialEq + Send + 'static,
+    {
+        self.effects.register(key.into(), dependency, setup);
     }
 
     /// Reads a value from the nearest provider, or returns the context default.
@@ -210,7 +279,7 @@ pub fn provide<T: Clone + Send + Sync + 'static>(
 
 /// A typed message sender retained by component code.
 pub struct ComponentSender<M> {
-    send: Arc<dyn Fn(M) + Send + Sync>,
+    send: Arc<dyn Fn(M) -> bool + Send + Sync>,
 }
 
 impl<M> Clone for ComponentSender<M> {
@@ -224,8 +293,7 @@ impl<M> Clone for ComponentSender<M> {
 impl<M: 'static> ComponentSender<M> {
     #[must_use]
     pub fn send(&self, message: M) -> bool {
-        (self.send)(message);
-        true
+        (self.send)(message)
     }
 
     pub fn callback<T: Send + 'static>(
@@ -316,123 +384,6 @@ impl ComponentNode {
     }
 }
 
-pub(crate) type MessageDispatcher =
-    Arc<dyn Fn(Vec<Key>, Box<dyn Any + Send>) + Send + Sync + 'static>;
-
-pub(crate) trait ErasedFactory: Send + Sync {
-    fn component_type(&self) -> TypeId;
-    fn input(&self) -> Box<dyn Any + Send>;
-    fn create(&self, path: Vec<Key>, dispatcher: MessageDispatcher) -> Box<dyn ErasedComponent>;
-}
-
-pub(crate) trait ErasedComponent: Send {
-    fn component_type(&self) -> TypeId;
-    fn input_matches(&self, input: &dyn Any) -> bool;
-    fn input_changed(&mut self, input: &dyn Any);
-    fn update(&mut self, message: Box<dyn Any + Send>);
-    fn view(
-        &self,
-        path: Vec<Key>,
-        dispatcher: MessageDispatcher,
-        contexts: &ContextEnvironment,
-    ) -> View;
-}
-
-struct TypedFactory<C: Component> {
-    input: Mutex<C::Input>,
-}
-
-impl<C: Component> ErasedFactory for TypedFactory<C> {
-    fn component_type(&self) -> TypeId {
-        TypeId::of::<C>()
-    }
-
-    fn input(&self) -> Box<dyn Any + Send> {
-        Box::new(
-            self.input
-                .lock()
-                .expect("component factory input mutex poisoned")
-                .clone(),
-        )
-    }
-
-    fn create(&self, path: Vec<Key>, dispatcher: MessageDispatcher) -> Box<dyn ErasedComponent> {
-        let input = self
-            .input
-            .lock()
-            .expect("component factory input mutex poisoned")
-            .clone();
-        let send = message_sender::<C>(path.clone(), Arc::clone(&dispatcher));
-        let context = ComponentContext::with_sender(input.clone(), send);
-        Box::new(TypedComponent {
-            component: C::create(&input, &context),
-            input,
-            path,
-            dispatcher,
-        })
-    }
-}
-
-struct TypedComponent<C: Component> {
-    component: C,
-    input: C::Input,
-    path: Vec<Key>,
-    dispatcher: MessageDispatcher,
-}
-
-impl<C: Component> ErasedComponent for TypedComponent<C> {
-    fn component_type(&self) -> TypeId {
-        TypeId::of::<C>()
-    }
-
-    fn input_matches(&self, input: &dyn Any) -> bool {
-        input
-            .downcast_ref::<C::Input>()
-            .is_some_and(|input| self.input == *input)
-    }
-
-    fn input_changed(&mut self, input: &dyn Any) {
-        let input = input
-            .downcast_ref::<C::Input>()
-            .expect("component input type changed");
-        self.input = input.clone();
-        let context = ComponentContext::with_sender(
-            self.input.clone(),
-            message_sender::<C>(self.path.clone(), Arc::clone(&self.dispatcher)),
-        );
-        self.component.input_changed(input, &context);
-    }
-
-    fn update(&mut self, message: Box<dyn Any + Send>) {
-        let message = message
-            .downcast::<C::Message>()
-            .unwrap_or_else(|_| panic!("component message type changed"));
-        let context = ComponentContext::with_sender(
-            self.input.clone(),
-            message_sender::<C>(self.path.clone(), Arc::clone(&self.dispatcher)),
-        );
-        self.component.update(*message, &context);
-    }
-
-    fn view(
-        &self,
-        path: Vec<Key>,
-        dispatcher: MessageDispatcher,
-        contexts: &ContextEnvironment,
-    ) -> View {
-        let send = message_sender::<C>(path, dispatcher);
-        let mut context = ViewContext::with_contexts(send, contexts.clone());
-        self.component.view(&self.input, &mut context)
-    }
-}
-
-fn message_sender<C: Component>(
-    path: Vec<Key>,
-    dispatcher: MessageDispatcher,
-) -> Arc<dyn Fn(C::Message) + Send + Sync> {
-    Arc::new(move |message| dispatcher(path.clone(), Box::new(message)))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -463,8 +414,8 @@ mod tests {
 
     #[test]
     fn retained_component_applies_input_and_message_without_recreation() {
-        let dispatcher: MessageDispatcher = Arc::new(|_, _| {});
-        let factory = TypedFactory::<Counter> {
+        let dispatcher: MessageDispatcher = Arc::new(|_, _| true);
+        let factory = scope::TypedFactory::<Counter> {
             input: Mutex::new(4),
         };
         let mut instance = factory.create(vec![Key::from("counter")], dispatcher.clone());

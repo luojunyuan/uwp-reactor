@@ -1,10 +1,12 @@
 use std::any::Any;
-use std::collections::{HashMap, HashSet, VecDeque};
+
 use std::sync::{Arc, Mutex, Weak};
 
+use crate::component::effects::{EffectSlot, cleanup_effects};
+use crate::component::scope::ScopeRegistry;
 use crate::component::{
-    Component, ComponentContext, ContextEnvironment, ErasedComponent, MessageDispatcher,
-    ViewContext,
+    Component, ComponentContext, ContextEnvironment, MessageDispatcher, MessageQueue,
+    PendingMessage, SharedQueue, TaskGroup, ViewContext,
 };
 use crate::declaration::{Key, Node, View};
 use crate::ir::MountedNode;
@@ -13,14 +15,18 @@ use crate::{Error, Result};
 
 pub struct ApplicationRuntime;
 
+pub(crate) mod app;
+pub(crate) mod message_queue;
+
 pub(crate) struct Runtime<C: Component> {
     pub(crate) input: C::Input,
     pub(crate) component: C,
     pub(crate) window: WindowHandle,
     pub(crate) root: Option<MountedNode>,
-    pub(crate) message_queue: Arc<Mutex<VecDeque<PendingMessage>>>,
-    components: HashMap<Vec<Key>, Box<dyn ErasedComponent>>,
-    seen_components: HashSet<Vec<Key>>,
+    pub(crate) message_queue: SharedQueue,
+    scopes: ScopeRegistry,
+    root_tasks: TaskGroup,
+    root_effects: Vec<EffectSlot>,
 }
 
 impl<C: Component> Runtime<C> {
@@ -28,7 +34,8 @@ impl<C: Component> Runtime<C> {
         input: C::Input,
         component: C,
         window: WindowHandle,
-        message_queue: Arc<Mutex<VecDeque<PendingMessage>>>,
+        message_queue: SharedQueue,
+        root_tasks: TaskGroup,
     ) -> Self {
         Self {
             input,
@@ -36,25 +43,24 @@ impl<C: Component> Runtime<C> {
             window,
             root: None,
             message_queue,
-            components: HashMap::new(),
-            seen_components: HashSet::new(),
+            scopes: ScopeRegistry::new(),
+            root_tasks,
+            root_effects: Vec::new(),
         }
     }
 
     pub(crate) fn view(&mut self, dispatcher: MessageDispatcher) -> View {
-        self.seen_components.clear();
+        self.scopes.begin_render();
         let contexts = ContextEnvironment::default();
         let root_send = {
             let dispatcher = Arc::clone(&dispatcher);
-            Arc::new(move |message: C::Message| {
-                dispatcher(Vec::new(), Box::new(message));
-            })
+            Arc::new(move |message: C::Message| dispatcher(Vec::new(), Box::new(message)))
         };
         let mut context = ViewContext::with_contexts(root_send, contexts.clone());
         let view = self.component.view(&self.input, &mut context);
+        context.commit_effects(&mut self.root_effects);
         let view = self.expand_node(view.0, Vec::new(), 0, None, &dispatcher, &contexts);
-        self.components
-            .retain(|path, _| self.seen_components.contains(path));
+        self.scopes.retain_seen();
         View(view)
     }
 
@@ -86,9 +92,9 @@ impl<C: Component> Runtime<C> {
                 let key = key_override.unwrap_or_else(|| positional_key(&path, position));
                 let mut component_path = path;
                 component_path.push(key.clone());
-                self.seen_components.insert(component_path.clone());
+                self.scopes.mark_seen(component_path.clone());
                 let instance = self
-                    .components
+                    .scopes
                     .entry(component_path.clone())
                     .or_insert_with(|| {
                         component
@@ -142,17 +148,21 @@ impl<C: Component> Runtime<C> {
     }
 }
 
-pub(crate) struct PendingMessage(pub(crate) Vec<Key>, pub(crate) Box<dyn Any + Send>);
-
-fn enqueue_message(
-    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
-    path: Vec<Key>,
-    message: Box<dyn Any + Send>,
-) {
-    queue
-        .lock()
-        .expect("component message queue mutex poisoned")
-        .push_back(PendingMessage(path, message));
+fn enqueue_message(queue: &SharedQueue, path: Vec<Key>, message: Box<dyn Any + Send>) -> bool {
+    let Some(wake) = message_queue::enqueue(queue, path, message) else {
+        return false;
+    };
+    if wake {
+        let waker = queue
+            .lock()
+            .expect("component message queue mutex poisoned")
+            .waker
+            .clone();
+        if let Some(waker) = waker {
+            waker();
+        }
+    }
+    true
 }
 
 pub(crate) fn message_dispatcher<C: Component>(
@@ -168,18 +178,21 @@ pub(crate) fn message_dispatcher<C: Component>(
 
 fn message_dispatcher_from_parts<C: Component>(
     weak: Weak<Mutex<Runtime<C>>>,
-    queue: Arc<Mutex<VecDeque<PendingMessage>>>,
+    queue: SharedQueue,
     window: WindowHandle,
 ) -> MessageDispatcher {
     Arc::new(move |path, message| {
-        enqueue_message(&queue, path, message);
-        schedule_drain(&weak, &queue, &window);
+        let accepted = enqueue_message(&queue, path, message);
+        if accepted {
+            schedule_drain(&weak, &queue, &window);
+        }
+        accepted
     })
 }
 
 fn schedule_drain<C: Component>(
     weak: &Weak<Mutex<Runtime<C>>>,
-    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
+    queue: &SharedQueue,
     window: &WindowHandle,
 ) {
     let weak = weak.clone();
@@ -189,15 +202,16 @@ fn schedule_drain<C: Component>(
     }
 }
 
-pub(crate) fn drain_messages<C: Component>(
-    weak: &Weak<Mutex<Runtime<C>>>,
-    queue: &Arc<Mutex<VecDeque<PendingMessage>>>,
-) {
+pub(crate) fn drain_messages<C: Component>(weak: &Weak<Mutex<Runtime<C>>>, queue: &SharedQueue) {
     let Some(runtime) = weak.upgrade() else {
         return;
     };
     loop {
-        let Some(PendingMessage(path, message)) = queue
+        let Some(PendingMessage {
+            path,
+            message,
+            sequence,
+        }) = queue
             .lock()
             .expect("component message queue mutex poisoned")
             .pop_front()
@@ -205,10 +219,14 @@ pub(crate) fn drain_messages<C: Component>(
             return;
         };
         let Ok(mut state) = runtime.try_lock() else {
-            queue
-                .lock()
-                .expect("component message queue mutex poisoned")
-                .push_front(PendingMessage(path, message));
+            message_queue::restore_front(
+                queue,
+                PendingMessage {
+                    path,
+                    message,
+                    sequence,
+                },
+            );
             return;
         };
         let dispatcher =
@@ -220,14 +238,14 @@ pub(crate) fn drain_messages<C: Component>(
             let input = state.input.clone();
             let sender = {
                 let dispatcher = Arc::clone(&dispatcher);
-                Arc::new(move |message: C::Message| {
-                    dispatcher(Vec::new(), Box::new(message));
-                })
+                Arc::new(move |message: C::Message| dispatcher(Vec::new(), Box::new(message)))
             };
-            state
-                .component
-                .update(*message, &ComponentContext::with_sender(input, sender));
-        } else if let Some(component) = state.components.get_mut(&path) {
+            let root_tasks = state.root_tasks.clone();
+            state.component.update(
+                *message,
+                &ComponentContext::with_sender_and_tasks(input, sender, root_tasks),
+            );
+        } else if let Some(component) = state.scopes.get_mut(&path) {
             component.update(message);
         }
         drop(state);
@@ -256,13 +274,16 @@ impl ApplicationRuntime {
 
     pub(crate) fn launch<C: Component>(input: C::Input) -> Result<Arc<Mutex<Runtime<C>>>> {
         let window = WindowHandle::current()?;
-        let message_queue = Arc::new(Mutex::new(VecDeque::new()));
+        let message_queue = Arc::new(Mutex::new(MessageQueue::default()));
         let target = Arc::new(Mutex::new(None::<Weak<Mutex<Runtime<C>>>>));
         let target_for_sender = Arc::clone(&target);
         let queue_for_sender = Arc::clone(&message_queue);
         let window_for_sender = window.clone();
+        let root_tasks = TaskGroup::default();
         let sender = Arc::new(move |message: C::Message| {
-            enqueue_message(&queue_for_sender, Vec::new(), Box::new(message));
+            if !enqueue_message(&queue_for_sender, Vec::new(), Box::new(message)) {
+                return false;
+            }
             if let Some(weak) = target_for_sender
                 .lock()
                 .expect("root component target mutex poisoned")
@@ -270,22 +291,35 @@ impl ApplicationRuntime {
             {
                 schedule_drain(&weak, &queue_for_sender, &window_for_sender);
             }
+            true
         });
         let component = C::create(
             &input,
-            &ComponentContext::with_sender(input.clone(), sender),
+            &ComponentContext::with_sender_and_tasks(input.clone(), sender, root_tasks.clone()),
         );
         let runtime = Arc::new(Mutex::new(Runtime::new(
             input,
             component,
             window.clone(),
             message_queue,
+            root_tasks,
         )));
         *target.lock().expect("root component target mutex poisoned") =
             Some(Arc::downgrade(&runtime));
         crate::reconcile::render(&runtime)?;
         window.activate()?;
         Ok(runtime)
+    }
+}
+
+impl<C: Component> Drop for Runtime<C> {
+    fn drop(&mut self) {
+        self.root_tasks.cancel_all();
+        cleanup_effects(&mut self.root_effects);
+        self.message_queue
+            .lock()
+            .expect("component message queue mutex poisoned")
+            .close();
     }
 }
 

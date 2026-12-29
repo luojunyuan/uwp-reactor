@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Mutex, Weak};
 
 use crate::declaration::{Node, View};
 use crate::ir::{EventRegistration, MountedNode, NodeKind};
-use crate::native::{Runtime, drain_messages, message_dispatcher};
+use crate::native::Runtime;
 use crate::xaml::{
     Button, CheckBox, IButtonBase, IContentControl, IControl, IPanel, IRangeBase, ISlider,
     IStackPanel, IStackPanel4, ITextBlock, ITextBox, ITextBox2, IToggleButton, IToggleSwitch,
@@ -12,25 +12,11 @@ use crate::xaml::{
 use crate::{Component, Result};
 use windows_core::Interface;
 
-pub(crate) fn render<C: Component>(runtime: &Arc<Mutex<Runtime<C>>>) -> Result<()> {
-    let weak = Arc::downgrade(runtime);
-    let dispatcher = message_dispatcher(runtime);
-    let (view, old_root, window) = {
-        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
-        let view = runtime.view(dispatcher);
-        (view, runtime.root.take(), runtime.window.clone())
-    };
+pub(crate) mod attachments;
+pub(crate) mod relations;
+pub(crate) mod runtime;
 
-    let mounted = reconcile_node(view, old_root, &weak)?;
-    window.set_content(&mounted.element)?;
-    let queue = {
-        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
-        runtime.root = Some(mounted);
-        runtime.message_queue.clone()
-    };
-    drain_messages(&weak, &queue);
-    Ok(())
-}
+pub(crate) use runtime::render;
 
 fn reconcile_node<C: Component>(
     view: View,
@@ -54,7 +40,7 @@ fn reconcile_node<C: Component>(
         Some(old) if old.kind == kind && old.key == key => old,
         _ => MountedNode::new(kind, key, create_element(&node)?),
     };
-    mounted.event_revokers.clear();
+    attachments::replace_events(&mut mounted.event_revokers);
 
     match node {
         Node::TextBlock { text, font_size } => {
@@ -107,23 +93,11 @@ fn reconcile_node<C: Component>(
             let mut reconciled = Vec::with_capacity(children.len());
             for child in children {
                 let child_key = child.key().cloned();
-                let old_index = if let Some(child_key) = child_key {
-                    old_children.iter().position(|old| {
-                        old.as_ref()
-                            .is_some_and(|old| old.key.as_ref() == Some(&child_key))
-                    })
-                } else {
-                    let index = old_children
-                        .iter()
-                        .enumerate()
-                        .skip(next_unkeyed)
-                        .find(|(_, old)| old.as_ref().is_some_and(|old| old.key.is_none()))
-                        .map(|(index, _)| index);
-                    if let Some(index) = index {
-                        next_unkeyed = index + 1;
-                    }
-                    index
-                };
+                let old_index = relations::find_reusable_child(
+                    &old_children,
+                    child_key.as_ref(),
+                    &mut next_unkeyed,
+                );
                 let old = old_index.and_then(|index| old_children[index].take());
                 let child = reconcile_node(child, old, runtime)?;
                 children_collection.Append(&child.element)?;

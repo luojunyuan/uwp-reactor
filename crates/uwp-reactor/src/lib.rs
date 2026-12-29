@@ -24,7 +24,8 @@ pub mod projection {
 
 pub mod application {
     pub use crate::component::{
-        Component, ComponentContext, ComponentSender, Context, ViewContext, provide,
+        CancellationToken, Component, ComponentContext, ComponentSender, ComponentTask, Context,
+        EffectKey, TaskGroup, ViewContext, provide,
     };
 }
 
@@ -34,7 +35,8 @@ pub mod xaml {
 
 pub mod prelude {
     pub use crate::application::{
-        Component, ComponentContext, ComponentSender, Context, ViewContext, provide,
+        CancellationToken, Component, ComponentContext, ComponentSender, ComponentTask, Context,
+        EffectKey, TaskGroup, ViewContext, provide,
     };
     pub use crate::controls::{
         Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
@@ -46,8 +48,8 @@ pub mod prelude {
 
 pub use app::App;
 pub use component::{
-    Callback, Component, ComponentContext, ComponentNode, ComponentSender, Context, ViewContext,
-    component, provide,
+    Callback, CancellationToken, Component, ComponentContext, ComponentNode, ComponentSender,
+    ComponentTask, Context, EffectKey, TaskGroup, ViewContext, component, provide,
 };
 pub use controls::{
     Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
