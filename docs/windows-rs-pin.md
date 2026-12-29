@@ -42,3 +42,22 @@ $env:GIT_CONFIG_GLOBAL = "NUL"
 cargo fmt --all -- --check
 cargo check --workspace
 ```
+
+## CommunityToolkit Windows 子模块
+
+项目还通过 `reference/Windows` 使用 CommunityToolkit Windows，固定在 `rel/8.3.261208` 分支。
+
+- 仓库：[CommunityToolkit/Windows](https://github.com/CommunityToolkit/Windows)
+- 分支：[rel/8.3.261208](https://github.com/CommunityToolkit/Windows/tree/rel/8.3.261208)
+- 当前 commit `32904d10b9718a0f68bf2468465793c89a153088`
+- 子模块路径：`reference/Windows`
+
+验证固定版本：
+
+```powershell
+git -C reference/Windows rev-parse HEAD
+# 32904d10b9718a0f68bf2468465793c89a153088
+
+git -C reference/Windows branch --show-current
+# rel/8.3.261208
+```

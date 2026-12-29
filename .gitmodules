@@ -3,3 +3,7 @@
 url = https://github.com/microsoft/windows-rs.git
 branch = master
 shallow = true
+[submodule "reference/Windows"]
+	path = reference/Windows
+	url = https://github.com/CommunityToolkit/Windows.git
+	branch = rel/8.3.261208
