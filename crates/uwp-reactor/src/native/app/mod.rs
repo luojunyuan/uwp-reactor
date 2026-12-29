@@ -1122,10 +1122,12 @@ fn initialize_ui_thread() -> windows_core::Result<()> {
     }
     let result = unsafe { CoInitializeEx(std::ptr::null_mut(), COINIT_APARTMENTTHREADED as u32) };
     if result == RPC_E_CHANGED_MODE {
-        return Err(windows_core::Error::new(
-            RPC_E_CHANGED_MODE,
-            "WinUI requires an STA thread",
-        ));
+        // Packaged full-trust activation can pre-initialize the entry thread as MTA.
+        // Release that apartment before switching the UI thread to STA.
+        unsafe { CoUninitialize() };
+        return unsafe {
+            CoInitializeEx(std::ptr::null_mut(), COINIT_APARTMENTTHREADED as u32).ok()
+        };
     }
     result.ok()
 }

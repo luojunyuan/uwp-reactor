@@ -28,6 +28,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "reactor-async-state"
+version = "0.0.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
+name = "reactor-component-input"
+version = "0.0.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
+name = "reactor-controlled"
+version = "0.0.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
+name = "reactor-counter"
+version = "0.0.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"

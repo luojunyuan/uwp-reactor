@@ -8,9 +8,5 @@ publish = false
 [dependencies]
 uwp-reactor = { workspace = true }
 
-[[bin]]
-name = "demo-gallery"
-path = "src/main.rs"
-
 [lints]
 workspace = true
