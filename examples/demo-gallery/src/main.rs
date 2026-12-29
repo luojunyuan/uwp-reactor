@@ -1,8 +1,10 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+use std::sync::OnceLock;
+
 use uwp_reactor::{
-    App, Button, CheckBox, Component, ComponentContext, Orientation, ProgressBar, Slider,
-    StackPanel, TextBlock, TextBox, ToggleSwitch, View, ViewContext,
+    App, Button, CheckBox, Component, ComponentContext, Context, Orientation, ProgressBar, Slider,
+    StackPanel, TextBlock, TextBox, ToggleSwitch, View, ViewContext, provide,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,6 +32,11 @@ struct Gallery {
     name: String,
     enabled: bool,
     volume: f64,
+}
+
+fn framework_context() -> &'static Context<String> {
+    static CONTEXT: OnceLock<Context<String>> = OnceLock::new();
+    CONTEXT.get_or_init(|| Context::new("Windows.UI.Xaml".to_owned()))
 }
 
 #[derive(Clone, PartialEq)]
@@ -62,11 +69,13 @@ impl Component for SummaryCard {
     }
 
     fn view(&self, input: &SummaryCardInput, context: &mut ViewContext<Self>) -> View {
+        let framework = context.use_context(framework_context());
         StackPanel::new()
             .spacing(4.0)
             .children(vec![
                 View::from(TextBlock::new().text(input.title.clone()).font_size(18.0)),
                 View::from(TextBlock::new().text(input.value.clone())),
+                View::from(TextBlock::new().text(format!("Native layer: {framework}"))),
                 View::from(
                     Button::new()
                         .content(format!("Child action ({})", self.presses))
@@ -139,9 +148,13 @@ impl Component for Gallery {
 
         context.window_frame(
             "UWP Reactor Gallery",
-            StackPanel::new()
-                .spacing(18.0)
-                .children(vec![navigation.into(), page]),
+            provide(
+                framework_context(),
+                "Windows.UI.Xaml".to_owned(),
+                StackPanel::new()
+                    .spacing(18.0)
+                    .children(vec![navigation.into(), page]),
+            ),
         )
     }
 }

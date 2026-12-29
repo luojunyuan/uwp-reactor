@@ -3,7 +3,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, Weak};
 
 use crate::component::{
-    Component, ComponentContext, ErasedComponent, MessageDispatcher, ViewContext,
+    Component, ComponentContext, ContextEnvironment, ErasedComponent, MessageDispatcher,
+    ViewContext,
 };
 use crate::declaration::{Key, Node, View};
 use crate::ir::MountedNode;
@@ -35,15 +36,16 @@ impl<C: Component> Runtime<C> {
 
     pub(crate) fn view(&mut self, dispatcher: MessageDispatcher) -> View {
         self.seen_components.clear();
+        let contexts = ContextEnvironment::default();
         let root_send = {
             let dispatcher = Arc::clone(&dispatcher);
             Arc::new(move |message: C::Message| {
                 dispatcher(Vec::new(), Box::new(message));
             })
         };
-        let mut context = ViewContext::new(root_send);
+        let mut context = ViewContext::with_contexts(root_send, contexts.clone());
         let view = self.component.view(&self.input, &mut context);
-        let view = self.expand_node(view.0, Vec::new(), 0, None, &dispatcher);
+        let view = self.expand_node(view.0, Vec::new(), 0, None, &dispatcher, &contexts);
         self.components
             .retain(|path, _| self.seen_components.contains(path));
         View(view)
@@ -56,10 +58,18 @@ impl<C: Component> Runtime<C> {
         position: usize,
         key_override: Option<Key>,
         dispatcher: &MessageDispatcher,
+        contexts: &ContextEnvironment,
     ) -> Node {
         match node {
             Node::Keyed { key, node } => {
-                let node = self.expand_node(*node, path, position, Some(key.clone()), dispatcher);
+                let node = self.expand_node(
+                    *node,
+                    path,
+                    position,
+                    Some(key.clone()),
+                    dispatcher,
+                    contexts,
+                );
                 Node::Keyed {
                     key,
                     node: Box::new(node),
@@ -87,8 +97,8 @@ impl<C: Component> Runtime<C> {
                 if !instance.input_matches(input.as_ref()) {
                     instance.input_changed(input.as_ref());
                 }
-                let view = instance.view(component_path.clone(), Arc::clone(dispatcher));
-                let view = self.expand_node(view.0, component_path, 0, None, dispatcher);
+                let view = instance.view(component_path.clone(), Arc::clone(dispatcher), contexts);
+                let view = self.expand_node(view.0, component_path, 0, None, dispatcher, contexts);
                 Node::Keyed {
                     key,
                     node: Box::new(view),
@@ -105,10 +115,21 @@ impl<C: Component> Runtime<C> {
                     .into_iter()
                     .enumerate()
                     .map(|(index, child)| {
-                        View(self.expand_node(child.0, path.clone(), index, None, dispatcher))
+                        View(self.expand_node(
+                            child.0,
+                            path.clone(),
+                            index,
+                            None,
+                            dispatcher,
+                            contexts,
+                        ))
                     })
                     .collect(),
             },
+            Node::Provider { id, value, child } => {
+                let contexts = contexts.with_arc(id, value);
+                self.expand_node(*child, path, position, key_override, dispatcher, &contexts)
+            }
             node => node,
         }
     }

@@ -1,7 +1,9 @@
 use std::any::{Any, TypeId};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::declaration::{Key, KeyedView, View, keyed};
+use crate::declaration::{Key, KeyedView, Node, View, keyed};
 
 /// A callback that can be attached to a UWP event.
 ///
@@ -81,11 +83,15 @@ impl<C: Component> ComponentContext<C> {
 
 pub struct ViewContext<C: Component> {
     send: Arc<dyn Fn(C::Message) + Send + Sync>,
+    contexts: ContextEnvironment,
 }
 
 impl<C: Component> ViewContext<C> {
-    pub(crate) fn new(send: Arc<dyn Fn(C::Message) + Send + Sync>) -> Self {
-        Self { send }
+    pub(crate) fn with_contexts(
+        send: Arc<dyn Fn(C::Message) + Send + Sync>,
+        contexts: ContextEnvironment,
+    ) -> Self {
+        Self { send, contexts }
     }
 
     pub fn sender(&self) -> ComponentSender<C::Message> {
@@ -110,6 +116,15 @@ impl<C: Component> ViewContext<C> {
         Callback::new(move |()| send(message.clone()))
     }
 
+    /// Reads a value from the nearest provider, or returns the context default.
+    pub fn use_context<T: Clone + Send + Sync + 'static>(&self, context: &Context<T>) -> T {
+        self.contexts
+            .get(context.id)
+            .and_then(|value| value.downcast_ref::<T>())
+            .cloned()
+            .unwrap_or_else(|| context.default.clone())
+    }
+
     pub fn window_frame(&mut self, title: impl Into<String>, content: impl Into<View>) -> View {
         use crate::controls::{Orientation, StackPanel, TextBlock};
 
@@ -122,6 +137,56 @@ impl<C: Component> ViewContext<C> {
             ])
             .into()
     }
+}
+
+static NEXT_CONTEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// A typed value that can be provided to descendant components during a render.
+#[derive(Clone)]
+pub struct Context<T> {
+    id: u64,
+    default: T,
+}
+
+impl<T: Clone + Send + Sync + 'static> Context<T> {
+    pub fn new(default: T) -> Self {
+        Self {
+            id: NEXT_CONTEXT_ID.fetch_add(1, Ordering::Relaxed),
+            default,
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct ContextEnvironment {
+    values: Arc<HashMap<u64, Arc<dyn Any + Send + Sync>>>,
+}
+
+impl ContextEnvironment {
+    pub(crate) fn with_arc(&self, id: u64, value: Arc<dyn Any + Send + Sync>) -> Self {
+        let mut values = (*self.values).clone();
+        values.insert(id, value);
+        Self {
+            values: Arc::new(values),
+        }
+    }
+
+    fn get(&self, id: u64) -> Option<&(dyn Any + Send + Sync)> {
+        self.values.get(&id).map(Arc::as_ref)
+    }
+}
+
+/// Provides a typed value to all descendant component views.
+pub fn provide<T: Clone + Send + Sync + 'static>(
+    context: &Context<T>,
+    value: T,
+    child: impl Into<View>,
+) -> View {
+    View(Node::Provider {
+        id: context.id,
+        value: Arc::new(value),
+        child: Box::new(child.into().0),
+    })
 }
 
 /// A typed message sender retained by component code.
@@ -239,7 +304,12 @@ pub(crate) trait ErasedComponent: Send {
     fn input_matches(&self, input: &dyn Any) -> bool;
     fn input_changed(&mut self, input: &dyn Any);
     fn update(&mut self, message: Box<dyn Any + Send>);
-    fn view(&self, path: Vec<Key>, dispatcher: MessageDispatcher) -> View;
+    fn view(
+        &self,
+        path: Vec<Key>,
+        dispatcher: MessageDispatcher,
+        contexts: &ContextEnvironment,
+    ) -> View;
 }
 
 struct TypedFactory<C: Component> {
@@ -318,9 +388,14 @@ impl<C: Component> ErasedComponent for TypedComponent<C> {
         self.component.update(*message, &context);
     }
 
-    fn view(&self, path: Vec<Key>, dispatcher: MessageDispatcher) -> View {
+    fn view(
+        &self,
+        path: Vec<Key>,
+        dispatcher: MessageDispatcher,
+        contexts: &ContextEnvironment,
+    ) -> View {
         let send = message_sender::<C>(path, dispatcher);
-        let mut context = ViewContext::new(send);
+        let mut context = ViewContext::with_contexts(send, contexts.clone());
         self.component.view(&self.input, &mut context)
     }
 }
@@ -372,7 +447,11 @@ mod tests {
         instance.update(Box::new(true));
         instance.input_changed(&5);
 
-        let view = instance.view(vec![Key::from("counter")], dispatcher);
+        let view = instance.view(
+            vec![Key::from("counter")],
+            dispatcher,
+            &ContextEnvironment::default(),
+        );
         let Node::TextBlock { text, .. } = view.0 else {
             panic!("counter returned an unexpected node");
         };

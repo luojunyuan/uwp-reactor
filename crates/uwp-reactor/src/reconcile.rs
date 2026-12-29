@@ -223,6 +223,9 @@ fn reconcile_node<C: Component>(
             ));
         }
         Node::Keyed { .. } => unreachable!("key wrappers are removed before reconciliation"),
+        Node::Provider { .. } => {
+            unreachable!("context providers are expanded before reconciliation")
+        }
     }
 
     Ok(mounted)
@@ -240,6 +243,7 @@ fn node_kind(node: &Node) -> NodeKind {
         Node::Slider { .. } => NodeKind::Slider,
         Node::ProgressBar { .. } => NodeKind::ProgressBar,
         Node::Component(_) => panic!("component declaration was not expanded"),
+        Node::Provider { .. } => panic!("context provider was not expanded"),
     }
 }
 
@@ -257,6 +261,10 @@ fn create_element(node: &Node) -> Result<UIElement> {
         Node::Component(_) => Err(windows_core::Error::new(
             windows_core::HRESULT(0x80004005u32 as i32),
             "component declaration cannot be created as a native element",
+        )),
+        Node::Provider { .. } => Err(windows_core::Error::new(
+            windows_core::HRESULT(0x80004005u32 as i32),
+            "context provider cannot be created as a native element",
         )),
     }
 }

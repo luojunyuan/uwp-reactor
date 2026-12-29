@@ -1,4 +1,6 @@
+use std::any::Any;
 use std::fmt;
+use std::sync::Arc;
 
 use crate::component::{Callback, ComponentNode};
 
@@ -71,6 +73,18 @@ impl PartialEq for Node {
                 },
             ) => left == right && left_node == right_node,
             (Self::Component(left), Self::Component(right)) => left.key == right.key,
+            (
+                Self::Provider {
+                    id: left_id,
+                    child: left_child,
+                    ..
+                },
+                Self::Provider {
+                    id: right_id,
+                    child: right_child,
+                    ..
+                },
+            ) => left_id == right_id && left_child == right_child,
             (
                 Self::TextBlock {
                     text: left_text,
@@ -185,6 +199,11 @@ pub(crate) enum Node {
         node: Box<Node>,
     },
     Component(ComponentNode),
+    Provider {
+        id: u64,
+        value: Arc<dyn Any + Send + Sync>,
+        child: Box<Node>,
+    },
     TextBlock {
         text: String,
         font_size: f64,

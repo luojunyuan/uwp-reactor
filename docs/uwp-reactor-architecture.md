@@ -19,6 +19,10 @@ components are declared with `View::component` or `component(key, input)`. The r
 nested instances by their component path and routes messages back to that path before running a
 new reconciliation pass.
 
+`ComponentSender` exposes the typed message channel from either lifecycle context. `Context<T>` and
+`provide` carry typed values through a view subtree, which keeps shared state separate from native
+controls.
+
 ## UWP boundary
 
 The UWP lifecycle remains `Windows.UI.Xaml.Application::Start` with
