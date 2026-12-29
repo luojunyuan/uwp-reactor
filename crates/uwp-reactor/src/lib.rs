@@ -1,47 +1,50 @@
-#![doc = include_str!("../readme.md")]
-
-extern crate self as uwp_reactor;
-
-mod application;
+mod app;
 mod component;
-mod declaration;
-mod generated;
+pub mod controls;
+pub mod declaration;
 mod ir;
-mod native;
+pub mod native;
 mod reconcile;
-mod reference;
-mod sealed {
-    pub trait PayloadCallback<T> {}
-    pub trait Sealed {}
-    pub trait UnitCallback {}
+pub mod window;
+
+#[allow(
+    non_snake_case,
+    non_upper_case_globals,
+    non_camel_case_types,
+    dead_code,
+    clippy::upper_case_acronyms,
+    clippy::useless_transmute,
+    clippy::missing_transmute_annotations,
+    clippy::missing_safety_doc,
+    clippy::too_many_arguments
+)]
+pub mod projection {
+    include!(concat!(env!("OUT_DIR"), "/windows_ui_xaml.rs"));
 }
-mod window;
 
-use std::any::*;
-use std::cell::*;
-use std::collections::*;
-use std::fmt;
-use std::marker::PhantomData;
-use std::mem::size_of;
-use std::path::{Path, PathBuf};
-use std::rc::{Weak, *};
-use std::sync::atomic::*;
-use std::sync::{Weak as SyncWeak, *};
-use std::time::*;
+pub mod application {
+    pub use crate::component::{Component, ComponentContext, ViewContext};
+}
 
-pub use application::*;
-pub(crate) use sealed::Sealed;
+pub mod xaml {
+    pub use crate::projection::*;
+}
 
-pub use component::*;
-pub use declaration::*;
-use generated::*;
-use ir::*;
-use native::*;
-pub use native::{App, ScreenPoint, WindowTitleBarHeight};
-use reconcile::*;
-pub use reference::*;
-pub use window::*;
-pub use windows_time::{DateTime, TimeSpan};
+pub mod prelude {
+    pub use crate::application::{Component, ComponentContext, ViewContext};
+    pub use crate::controls::{
+        Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
+        ToggleSwitch,
+    };
+    pub use crate::declaration::{IntoViews, View};
+    pub use crate::{App, Error, Result};
+}
 
-#[cfg(test)]
-mod tests;
+pub use app::App;
+pub use component::{Callback, Component, ComponentContext, ViewContext};
+pub use controls::{
+    Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
+    ToggleSwitch,
+};
+pub use declaration::{IntoViews, View};
+pub use windows_core::{Error, Result};

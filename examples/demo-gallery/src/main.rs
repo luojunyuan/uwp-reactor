@@ -1,7 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::rc::Rc;
-
 use uwp_reactor::{
     App, Button, CheckBox, Component, ComponentContext, Orientation, ProgressBar, Slider,
     StackPanel, TextBlock, TextBox, ToggleSwitch, View, ViewContext,
@@ -21,7 +19,7 @@ enum Message {
     Increment,
     Decrement,
     Reset,
-    NameChanged(Rc<str>),
+    NameChanged(String),
     FeatureChanged(bool),
     VolumeChanged(f64),
 }
@@ -54,7 +52,7 @@ impl Component for Gallery {
             Message::Increment => self.count += 1,
             Message::Decrement => self.count -= 1,
             Message::Reset => self.count = 0,
-            Message::NameChanged(name) => self.name = name.to_string(),
+            Message::NameChanged(name) => self.name = name,
             Message::FeatureChanged(enabled) => self.enabled = enabled,
             Message::VolumeChanged(volume) => self.volume = volume,
         }
@@ -171,9 +169,7 @@ impl Gallery {
                     CheckBox::new()
                         .content("Enable feature")
                         .is_checked(self.enabled)
-                        .on_is_checked_changed(context.callback(|value: Option<bool>| {
-                            Message::FeatureChanged(value.unwrap_or(false))
-                        })),
+                        .on_checked_changed(context.callback(Message::FeatureChanged)),
                 ),
                 View::from(
                     ToggleSwitch::new()
