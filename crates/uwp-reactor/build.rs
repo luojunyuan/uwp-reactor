@@ -46,7 +46,5 @@ fn main() {
         .filter_file(projection)
         .implements(["Windows.UI.Xaml.IApplicationOverrides"])
         .compose("Windows.UI.Xaml.Application")
-        .minimal()
-        .flat()
         .write();
 }

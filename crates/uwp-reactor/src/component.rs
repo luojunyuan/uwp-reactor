@@ -1,17 +1,17 @@
 use std::marker::PhantomData;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::View;
 
 #[derive(Clone)]
 pub struct Callback<T> {
-    handler: Rc<dyn Fn(T)>,
+    handler: Arc<dyn Fn(T) + Send + Sync>,
 }
 
-impl<T> Callback<T> {
-    pub(crate) fn new(handler: impl Fn(T) + 'static) -> Self {
+impl<T: Send + 'static> Callback<T> {
+    pub(crate) fn new(handler: impl Fn(T) + Send + Sync + 'static) -> Self {
         Self {
-            handler: Rc::new(handler),
+            handler: Arc::new(handler),
         }
     }
 
@@ -33,26 +33,29 @@ impl<C: Component> ComponentContext<C> {
 }
 
 pub struct ViewContext<C: Component> {
-    send: Rc<dyn Fn(C::Message)>,
+    send: Arc<dyn Fn(C::Message) + Send + Sync>,
 }
 
 impl<C: Component> ViewContext<C> {
-    pub(crate) fn new(send: impl Fn(C::Message) + 'static) -> Self {
+    pub(crate) fn new(send: impl Fn(C::Message) + Send + Sync + 'static) -> Self {
         Self {
-            send: Rc::new(send),
+            send: Arc::new(send),
         }
     }
 
-    pub fn callback<T: 'static>(&self, map: impl Fn(T) -> C::Message + 'static) -> Callback<T> {
-        let send = Rc::clone(&self.send);
+    pub fn callback<T: Send + 'static>(
+        &self,
+        map: impl Fn(T) -> C::Message + Send + Sync + 'static,
+    ) -> Callback<T> {
+        let send = Arc::clone(&self.send);
         Callback::new(move |value| send(map(value)))
     }
 
     pub fn message(&self, message: C::Message) -> Callback<()>
     where
-        C::Message: Clone + 'static,
+        C::Message: Clone + Send + Sync + 'static,
     {
-        let send = Rc::clone(&self.send);
+        let send = Arc::clone(&self.send);
         Callback::new(move |()| send(message.clone()))
     }
 
@@ -70,9 +73,9 @@ impl<C: Component> ViewContext<C> {
     }
 }
 
-pub trait Component: Sized + 'static {
-    type Input: 'static;
-    type Message: 'static;
+pub trait Component: Sized + Send + 'static {
+    type Input: Send + 'static;
+    type Message: Send + Sync + 'static;
 
     fn create(input: &Self::Input, context: &ComponentContext<Self>) -> Self;
 

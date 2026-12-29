@@ -25,3 +25,20 @@ git -C reference/windows-rs fetch --no-tags origin refs/tags/<tag>:refs/tags/<ta
 git -C reference/windows-rs checkout --detach <tag>
 git add reference/windows-rs
 ```
+
+## 101 版本迁移记录
+
+项目代码已适配 tag `101` 的 windows-rs API。
+
+- COM 初始化改用 `Win32_System_Com` 特性和 `windows::Win32::System::Com` 路径
+- bindgen 配置移除了 101 版本不再提供的 `minimal` 和 `flat` 调用
+- `Application` 组合实例创建改为使用 `Compose` 和 `IApplicationFactory`
+- 事件回调和组件消息改为满足 101 版本要求的线程安全约束
+
+验证命令：
+
+```powershell
+$env:GIT_CONFIG_GLOBAL = "NUL"
+cargo fmt --all -- --check
+cargo check --workspace
+```

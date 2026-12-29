@@ -1,5 +1,4 @@
-use std::cell::RefCell;
-use std::rc::{Rc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use crate::component::{Component, ComponentContext};
 use crate::ir::MountedNode;
@@ -26,12 +25,12 @@ impl<C: Component> Runtime<C> {
     }
 }
 
-pub(crate) fn dispatch<C: Component>(runtime: &Weak<RefCell<Runtime<C>>>, message: C::Message) {
+pub(crate) fn dispatch<C: Component>(runtime: &Weak<Mutex<Runtime<C>>>, message: C::Message) {
     let Some(runtime) = runtime.upgrade() else {
         return;
     };
     {
-        let mut runtime = runtime.borrow_mut();
+        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
         runtime
             .component
             .update(message, &ComponentContext::<C>::new());
@@ -46,10 +45,10 @@ impl ApplicationRuntime {
         crate::app::start::<C>(input)
     }
 
-    pub(crate) fn launch<C: Component>(input: C::Input) -> Result<Rc<RefCell<Runtime<C>>>> {
+    pub(crate) fn launch<C: Component>(input: C::Input) -> Result<Arc<Mutex<Runtime<C>>>> {
         let component = C::create(&input, &ComponentContext::<C>::new());
         let window = WindowHandle::current()?;
-        let runtime = Rc::new(RefCell::new(Runtime::new(input, component, window.clone())));
+        let runtime = Arc::new(Mutex::new(Runtime::new(input, component, window.clone())));
         crate::reconcile::render(&runtime)?;
         window.activate()?;
         Ok(runtime)

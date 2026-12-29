@@ -7,7 +7,7 @@ description = "A declarative UWP UI runtime with generated Windows.UI.Xaml proje
 publish = false
 
 [dependencies]
-windows = { workspace = true, default-features = false, features = ["combaseapi", "objbase"] }
+windows = { workspace = true, default-features = false, features = ["Win32_System_Com"] }
 windows-collections = { workspace = true, features = ["std"] }
 windows-core = { workspace = true }
 windows-future = { workspace = true, features = ["std"] }

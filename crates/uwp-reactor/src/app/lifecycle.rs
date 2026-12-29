@@ -1,29 +1,26 @@
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::marker::PhantomData;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use crate::component::Component;
 use crate::native::{ApplicationRuntime, Runtime};
 use crate::xaml::{
     Application, ApplicationInitializationCallback, CachedFileUpdaterActivatedEventArgs,
     FileActivatedEventArgs, FileOpenPickerActivatedEventArgs, FileSavePickerActivatedEventArgs,
-    IActivatedEventArgs, IApplicationOverrides, IApplicationOverrides_Impl,
+    IActivatedEventArgs, IApplicationFactory, IApplicationOverrides, IApplicationOverrides_Impl,
     LaunchActivatedEventArgs, SearchActivatedEventArgs, ShareTargetActivatedEventArgs,
     WindowCreatedEventArgs,
 };
 use crate::{Error, Result};
-use windows::Win32::{
-    combaseapi::{CoInitializeEx, CoUninitialize},
-    objbase::COINIT_MULTITHREADED,
-};
-use windows_core::{Ref, implement};
+use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
+use windows_core::{Compose, Interface, Ref, implement};
 
-struct MtaApartment(PhantomData<Rc<()>>);
+struct MtaApartment(PhantomData<std::rc::Rc<()>>);
 
 impl MtaApartment {
     fn init() -> Result<Self> {
         unsafe {
-            CoInitializeEx(None, COINIT_MULTITHREADED as u32).ok()?;
+            CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
         }
         Ok(Self(PhantomData))
     }
@@ -48,41 +45,52 @@ pub(crate) fn start<C: Component>(input: C::Input) -> Result<()> {
         ));
     }
 
-    let input = RefCell::new(Some(input));
-    let startup_error = Rc::new(RefCell::new(None));
-    let callback_error = Rc::clone(&startup_error);
+    let input = Arc::new(Mutex::new(Some(input)));
+    let startup_error = Arc::new(Mutex::new(None));
+    let callback_input = Arc::clone(&input);
+    let callback_error = Arc::clone(&startup_error);
     let callback = ApplicationInitializationCallback::new(move |_| {
-        let input = input.borrow_mut().take();
+        let input = callback_input
+            .lock()
+            .expect("application input mutex poisoned")
+            .take();
         let result = input
             .ok_or_else(crate::native::startup_error)
-            .and_then(|input| Application::compose(UwpApplication::<C>::new(input)).map(|_| ()));
+            .and_then(|input| compose_application(UwpApplication::<C>::new(input)).map(|_| ()));
         match result {
             Ok(()) => {}
             Err(error) => {
-                callback_error.borrow_mut().replace(error);
+                callback_error
+                    .lock()
+                    .expect("startup error mutex poisoned")
+                    .replace(error);
             }
         }
     });
     let start_result = Application::Start(&callback);
     APPLICATION_RUNNING.with(|running| running.set(false));
-    if let Some(error) = startup_error.borrow_mut().take() {
+    if let Some(error) = startup_error
+        .lock()
+        .expect("startup error mutex poisoned")
+        .take()
+    {
         return Err(error);
     }
     start_result
 }
 
-#[implement(IApplicationOverrides)]
+#[implement(IApplicationOverrides, Compose = true)]
 struct UwpApplication<C: Component> {
-    input: RefCell<Option<C::Input>>,
-    runtime: RefCell<Option<Rc<RefCell<Runtime<C>>>>>,
+    input: Mutex<Option<C::Input>>,
+    runtime: Mutex<Option<Arc<Mutex<Runtime<C>>>>>,
     marker: PhantomData<fn() -> C>,
 }
 
 impl<C: Component> UwpApplication<C> {
     fn new(input: C::Input) -> Self {
         Self {
-            input: RefCell::new(Some(input)),
-            runtime: RefCell::new(None),
+            input: Mutex::new(Some(input)),
+            runtime: Mutex::new(None),
             marker: PhantomData,
         }
     }
@@ -97,20 +105,31 @@ impl<C: Component> IApplicationOverrides_Impl for UwpApplication_Impl<C> {
     fn OnLaunched(&self, _: Ref<LaunchActivatedEventArgs>) -> Result<()> {
         let existing_window = self
             .runtime
-            .borrow()
+            .lock()
+            .expect("runtime mutex poisoned")
             .as_ref()
-            .map(|runtime| runtime.borrow().window.clone());
+            .map(|runtime| {
+                runtime
+                    .lock()
+                    .expect("runtime mutex poisoned")
+                    .window
+                    .clone()
+            });
         if let Some(window) = existing_window {
             return window.activate();
         }
 
         let input = self
             .input
-            .borrow_mut()
+            .lock()
+            .expect("application input mutex poisoned")
             .take()
             .ok_or_else(crate::native::startup_error)?;
         let runtime = ApplicationRuntime::launch::<C>(input)?;
-        self.runtime.replace(Some(runtime));
+        self.runtime
+            .lock()
+            .expect("runtime mutex poisoned")
+            .replace(runtime);
         Ok(())
     }
 
@@ -144,4 +163,26 @@ impl<C: Component> IApplicationOverrides_Impl for UwpApplication_Impl<C> {
     fn OnWindowCreated(&self, _: Ref<WindowCreatedEventArgs>) -> Result<()> {
         Ok(())
     }
+}
+
+fn compose_application<T>(compose: T) -> Result<Application>
+where
+    T: Compose,
+{
+    static SHARED: windows_core::imp::FactoryCache<Application, IApplicationFactory> =
+        windows_core::imp::FactoryCache::new();
+
+    SHARED.call(|this| unsafe {
+        let (derived, base) = Compose::compose(compose);
+        let mut result = core::mem::zeroed();
+        (Interface::vtable(this).CreateInstance)(
+            Interface::as_raw(this),
+            core::mem::transmute_copy(&derived),
+            base as *mut _ as _,
+            &mut result,
+        )
+        .ok()?;
+        let _ = &derived;
+        windows_core::imp::from_abi(result)
+    })
 }

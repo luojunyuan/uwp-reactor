@@ -1,7 +1,7 @@
-use std::rc::Weak;
+use std::sync::{Arc, Mutex, Weak};
 
 use crate::declaration::{Node, View};
-use crate::ir::{MountedNode, NodeKind};
+use crate::ir::{EventRegistration, MountedNode, NodeKind};
 use crate::native::{Runtime, dispatch};
 use crate::xaml::{
     Button, CheckBox, IButtonBase, IContentControl, IPanel, IRangeBase, ISlider, IStackPanel,
@@ -12,12 +12,10 @@ use crate::xaml::{
 use crate::{Component, Result};
 use windows_core::Interface;
 
-pub(crate) fn render<C: Component>(
-    runtime: &std::rc::Rc<std::cell::RefCell<Runtime<C>>>,
-) -> Result<()> {
-    let weak = std::rc::Rc::downgrade(runtime);
+pub(crate) fn render<C: Component>(runtime: &Arc<Mutex<Runtime<C>>>) -> Result<()> {
+    let weak = Arc::downgrade(runtime);
     let (view, old_root, window) = {
-        let mut runtime = runtime.borrow_mut();
+        let mut runtime = runtime.lock().expect("runtime mutex poisoned");
         let mut context = crate::component::ViewContext::new({
             let weak = weak.clone();
             move |message| dispatch(&weak, message)
@@ -28,14 +26,14 @@ pub(crate) fn render<C: Component>(
 
     let mounted = reconcile_node(view, old_root, &weak)?;
     window.set_content(&mounted.element)?;
-    runtime.borrow_mut().root = Some(mounted);
+    runtime.lock().expect("runtime mutex poisoned").root = Some(mounted);
     Ok(())
 }
 
 fn reconcile_node<C: Component>(
     view: View,
     old: Option<MountedNode>,
-    runtime: &Weak<std::cell::RefCell<Runtime<C>>>,
+    runtime: &Weak<Mutex<Runtime<C>>>,
 ) -> Result<MountedNode> {
     let kind = node_kind(view.node());
     let mut mounted = match old {
@@ -62,7 +60,7 @@ fn reconcile_node<C: Component>(
                 let revoker = button
                     .cast::<IButtonBase>()?
                     .Click(move |_, _| callback.invoke(()))?;
-                mounted.event_revokers.push(revoker);
+                mounted.event_revokers.push(revoker.into());
             }
             mounted.children.clear();
         }
@@ -114,7 +112,7 @@ fn reconcile_node<C: Component>(
                         .unwrap_or_default();
                     callback.invoke(text);
                 })?;
-                mounted.event_revokers.push(revoker);
+                mounted.event_revokers.push(revoker.into());
             }
             mounted.children.clear();
         }
@@ -132,12 +130,12 @@ fn reconcile_node<C: Component>(
             toggle.SetIsChecked(Some(is_checked))?;
             if let Some(callback) = on_checked_changed {
                 let checked = callback.clone();
-                mounted
-                    .event_revokers
-                    .push(toggle.Checked(move |_, _| checked.invoke(true))?);
-                mounted
-                    .event_revokers
-                    .push(toggle.Unchecked(move |_, _| callback.invoke(false))?);
+                mounted.event_revokers.push(EventRegistration::from(
+                    toggle.Checked(move |_, _| checked.invoke(true))?,
+                ));
+                mounted.event_revokers.push(EventRegistration::from(
+                    toggle.Unchecked(move |_, _| callback.invoke(false))?,
+                ));
             }
             mounted.children.clear();
         }
@@ -154,14 +152,16 @@ fn reconcile_node<C: Component>(
                 let source = toggle.clone();
                 mounted
                     .event_revokers
-                    .push(toggle_interface.Toggled(move |_, _| {
-                        callback.invoke(
-                            source
-                                .cast::<IToggleSwitch>()
-                                .and_then(|source| source.IsOn())
-                                .unwrap_or(false),
-                        );
-                    })?);
+                    .push(EventRegistration::from(toggle_interface.Toggled(
+                        move |_, _| {
+                            callback.invoke(
+                                source
+                                    .cast::<IToggleSwitch>()
+                                    .and_then(|source| source.IsOn())
+                                    .unwrap_or(false),
+                            );
+                        },
+                    )?));
             }
             mounted.children.clear();
         }
@@ -179,13 +179,16 @@ fn reconcile_node<C: Component>(
             range.SetValue(value)?;
             slider.cast::<ISlider>()?.SetStepFrequency(step_frequency)?;
             if let Some(callback) = on_value_changed {
-                mounted.event_revokers.push(range.ValueChanged(
-                    move |_, args: windows_core::Ref<RangeBaseValueChangedEventArgs>| {
-                        if let Some(value) = args.as_ref().and_then(|args| args.NewValue().ok()) {
-                            callback.invoke(value);
-                        }
-                    },
-                )?);
+                mounted
+                    .event_revokers
+                    .push(EventRegistration::from(range.ValueChanged(
+                        move |_, args: windows_core::Ref<RangeBaseValueChangedEventArgs>| {
+                            if let Some(value) = args.as_ref().and_then(|args| args.NewValue().ok())
+                            {
+                                callback.invoke(value);
+                            }
+                        },
+                    )?));
             }
             mounted.children.clear();
         }
