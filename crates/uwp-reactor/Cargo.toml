@@ -3,18 +3,24 @@ name = "uwp-reactor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "A declarative UWP UI runtime with generated Windows.UI.Xaml projections"
+rust-version = "1.95"
+description = "Declarative Windows UI library for Rust"
+repository = "https://github.com/luojunyuan/uwp-reactor"
+readme = "readme.md"
 publish = false
 
+[lints]
+workspace = true
+
 [dependencies]
-windows = { workspace = true, default-features = false, features = ["Win32_System_Com"] }
 windows-collections = { workspace = true, features = ["std"] }
 windows-core = { workspace = true }
-windows-future = { workspace = true, features = ["std"] }
-windows-numerics = { workspace = true }
+windows-future = { workspace = true }
 windows-reference = { workspace = true, features = ["std"] }
+windows-threading = { workspace = true }
 windows-time = { workspace = true }
+windows-window = { workspace = true }
 
-[build-dependencies]
-windows-bindgen = { workspace = true }
-windows-rdl = { workspace = true }
+[package.metadata.docs.rs]
+default-target = "x86_64-pc-windows-msvc"
+targets = []

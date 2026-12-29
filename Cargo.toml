@@ -10,15 +10,16 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 uwp-reactor = { path = "crates/uwp-reactor" }
-windows = { path = "reference/windows-rs/crates/libs/windows" }
-windows-bindgen = { path = "reference/windows-rs/crates/libs/bindgen" }
 windows-collections = { path = "reference/windows-rs/crates/libs/collections" }
 windows-core = { path = "reference/windows-rs/crates/libs/core" }
 windows-future = { path = "reference/windows-rs/crates/libs/future" }
-windows-numerics = { path = "reference/windows-rs/crates/libs/numerics" }
-windows-rdl = { path = "reference/windows-rs/crates/libs/rdl" }
 windows-reference = { path = "reference/windows-rs/crates/libs/reference" }
+windows-threading = { path = "reference/windows-rs/crates/libs/threading" }
 windows-time = { path = "reference/windows-rs/crates/libs/time" }
+windows-window = { path = "reference/windows-rs/crates/libs/window" }
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(windows_slim_errors, windows_cast_diagnostics)'] }
 
 [profile.release]
 strip = true
