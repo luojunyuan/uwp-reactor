@@ -1,17 +1,21 @@
 # UWP Reactor runtime
 
 The default `uwp-reactor` API ports the component and reconciliation code from
-[windows-reactor 0.101.0](../reference/windows-rs/crates/libs/reactor).
+the Windows Reactor 0.101.0 API baseline.
 The [port matrix](tag101-uwp-port.md) tracks unsupported controls and platform limits.
+The [WinUI 2.8.7 proposal](winui2.md) describes the planned opt-in `muxc` namespace
+and application resource choices.
 
 ## Building the XAML projection
 
-[build.rs](../crates/uwp-reactor/build.rs) compiles the pinned Windows.UI.Xaml RDL files,
+[build.rs](../crates/uwp-reactor/build.rs) compiles the pinned local Windows.UI.Xaml RDL files,
 then passes the resulting metadata and both text filters to windows-bindgen.
 [projection.txt](../crates/uwp-reactor/projection.txt) selects UWP activation, views and dispatcher types.
 [reactor.txt](../crates/uwp-reactor/reactor.txt) adds the interfaces, dependency properties,
 automation, dispatch and interop needed by the port. Cargo tracks changes to both lists.
-The private projection is generated in `OUT_DIR` with upstream `windows-bindgen` visibility and unused-code checks. No Microsoft.UI.Xaml package or Windows App Runtime is required.
+The private projection is generated in `OUT_DIR` with the crates.io `windows-bindgen = 0.101.0`
+visibility and unused-code checks. The RDL inputs live under `crates/uwp-reactor/metadata`.
+No Microsoft.UI.Xaml package or Windows App Runtime is required.
 
 The checked-in generated Rust files are a UWP subset of the upstream schema. The native
 file also uses UWP-specific interface casts. Regenerating the upstream WinUI files directly

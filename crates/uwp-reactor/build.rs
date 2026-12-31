@@ -4,8 +4,7 @@ use std::path::PathBuf;
 
 fn main() {
     let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let root = manifest.join("../..");
-    let metadata = root.join("reference/windows-rs/metadata/winrt");
+    let metadata = manifest.join("metadata/winrt");
     let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
 
     let projection = manifest.join("projection.txt");

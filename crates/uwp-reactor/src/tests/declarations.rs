@@ -278,8 +278,7 @@ fn grid_length_builders_enforce_native_boundaries() {
 
 #[test]
 fn uwp_schema_accounts_for_every_reference_object() {
-    let schema =
-        include_str!("../../../../reference/windows-rs/crates/tools/reactor/src/schema.toml");
+    let schema = include_str!("../../metadata/schema.toml");
     let mut expected = schema
         .split("[[objects]]")
         .skip(1)

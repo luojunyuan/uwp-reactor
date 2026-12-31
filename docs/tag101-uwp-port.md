@@ -1,6 +1,6 @@
 # windows-reactor 0.101.0 on UWP
 
-The [reference schema](../reference/windows-rs/crates/tools/reactor/src/schema.toml)
+The [vendored schema](../crates/uwp-reactor/metadata/schema.toml)
 declares 82 object kinds, including structural and data nodes. The default UWP schema
 includes 65. The [schema test](../crates/uwp-reactor/src/tests/declarations.rs)
 checks every name. A match indicates a declaration and does not certify every property,
@@ -29,8 +29,9 @@ event, Windows build or device.
 | `WebView2` | No WebView2 runtime integration or typed WebView2 reference. |
 
 Microsoft.UI.Xaml 2.8 is outside this port. There is no build-time probe, manifest
-dependency, automatic resource installation or feature for that package. Future integration
-can opt into its resources separately from the system XAML baseline.
+dependency, automatic resource installation or feature for that package. The
+[WinUI 2.8.7 proposal](winui2.md) maps these omissions to potential `muxc` controls
+and describes how applications could opt into their styles.
 
 ## Partial support
 

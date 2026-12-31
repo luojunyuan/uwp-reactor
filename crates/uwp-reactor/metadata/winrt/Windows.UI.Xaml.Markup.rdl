@@ -1,0 +1,277 @@
+#[winrt]
+mod Windows {
+    mod UI {
+        mod Xaml {
+            mod Markup {
+                #[Windows::Foundation::Metadata::AttributeName("contentproperty")]
+                #[Windows::Foundation::Metadata::AttributeUsage(RuntimeClass)]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                attribute ContentPropertyAttribute {
+                    fn();
+                    Name: String,
+                }
+                #[Windows::Foundation::Metadata::AttributeName("fullxamlmetadataprovider")]
+                #[Windows::Foundation::Metadata::AttributeUsage(RuntimeClass)]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 458752)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                attribute FullXamlMetadataProviderAttribute {
+                    fn();
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xf6790987_e6e5_47f2_92c6_eccce4ba159a)]
+                interface IComponentConnector {
+                    fn Connect(&self, #[in] connectionId: i32, #[in] target: Object);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xdc8f368b_eccc_498e_b139_91142254d7ae)]
+                interface IComponentConnector2 {
+                    fn GetBindingConnector(&self, #[in] connectionId: i32, #[in] target: Object) -> IComponentConnector;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x08429dc8_8ab0_4747_aa9a_feadfc8da8e1)]
+                interface IDataTemplateComponent {
+                    fn Recycle(&self);
+                    fn ProcessBindings(&self, #[in] item: Object, #[in] itemIndex: i32, #[in] phase: i32, #[out] nextPhase: &mut i32);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 327680)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(MarkupExtension)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x1ee3416d_562b_486e_9ee5_0f0cbcc8048c)]
+                interface IMarkupExtension {}
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 327680)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(MarkupExtension)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x65329c05_fb5a_4567_9d55_5cdfbada2739)]
+                interface IMarkupExtensionFactory {
+                    fn CreateInstance(&self, #[in] baseInterface: Object, #[out] innerInterface: &mut Object) -> MarkupExtension;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 327680)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(MarkupExtension)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x393779bf_b9c0_4ffb_a57f_58e7356e425f)]
+                interface IMarkupExtensionOverrides {
+                    fn ProvideValue(&self) -> Object;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlBinaryWriter)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x829d2ad3_620a_46f6_845d_436a05927100)]
+                interface IXamlBinaryWriter {}
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlBinaryWriter)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x0d8ed07a_9b82_4aa8_b68b_026f2de1cc86)]
+                interface IXamlBinaryWriterStatics {
+                    fn Write(&self, #[in] inputStreams: super::super::super::Foundation::Collections::IVector<super::super::super::Storage::Streams::IRandomAccessStream>, #[in] outputStreams: super::super::super::Foundation::Collections::IVector<super::super::super::Storage::Streams::IRandomAccessStream>, #[in] xamlMetadataProvider: IXamlMetadataProvider) -> XamlBinaryWriterErrorInformation;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 458752)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xf264a29d_bded_43aa_a5b0_26ac21a81eb8)]
+                interface IXamlBindScopeDiagnostics {
+                    fn Disable(&self, #[in] lineNumber: i32, #[in] columnNumber: i32);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlBindingHelper)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xfaa6fb06_8ab9_4ef7_8ae7_fbd30bbfd06d)]
+                interface IXamlBindingHelper {}
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlBindingHelper)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xf65cfb71_c80c_4ffa_86ee_558754ee336d)]
+                interface IXamlBindingHelperStatics {
+                    #[get]
+                    DataTemplateComponentProperty: super::DependencyProperty;
+                    fn GetDataTemplateComponent(&self, #[in] element: super::DependencyObject) -> IDataTemplateComponent;
+                    fn SetDataTemplateComponent(&self, #[in] element: super::DependencyObject, #[in] value: IDataTemplateComponent);
+                    fn SuspendRendering(&self, #[in] target: super::UIElement);
+                    fn ResumeRendering(&self, #[in] target: super::UIElement);
+                    fn ConvertValue(&self, #[in] r#type: super::Interop::TypeName, #[in] value: Object) -> Object;
+                    fn SetPropertyFromString(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: String);
+                    fn SetPropertyFromBoolean(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: bool);
+                    fn SetPropertyFromChar16(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: Char16);
+                    fn SetPropertyFromDateTime(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::DateTime);
+                    fn SetPropertyFromDouble(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: f64);
+                    fn SetPropertyFromInt32(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: i32);
+                    fn SetPropertyFromUInt32(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: u32);
+                    fn SetPropertyFromInt64(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: i64);
+                    fn SetPropertyFromUInt64(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: u64);
+                    fn SetPropertyFromSingle(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: f32);
+                    fn SetPropertyFromPoint(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::Point);
+                    fn SetPropertyFromRect(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::Rect);
+                    fn SetPropertyFromSize(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::Size);
+                    fn SetPropertyFromTimeSpan(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::TimeSpan);
+                    fn SetPropertyFromByte(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: u8);
+                    fn SetPropertyFromUri(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: super::super::super::Foundation::Uri);
+                    fn SetPropertyFromObject(&self, #[in] dependencyObject: Object, #[in] propertyToSet: super::DependencyProperty, #[in] value: Object);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 262144)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlMarkupHelper)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xd0e6673c_5342_44ef_85a7_ed327a739d9a)]
+                interface IXamlMarkupHelper {}
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 262144)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlMarkupHelper)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xc9bc3725_f34f_445c_81a2_6b72a5e8f072)]
+                interface IXamlMarkupHelperStatics {
+                    fn UnloadObject(&self, #[in] element: super::DependencyObject);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xc541f58c_43a9_4216_b718_e0b11b14e93e)]
+                interface IXamlMember {
+                    #[get]
+                    IsAttachable: bool;
+                    #[get]
+                    IsDependencyProperty: bool;
+                    #[get]
+                    IsReadOnly: bool;
+                    #[get]
+                    Name: String;
+                    #[get]
+                    TargetType: IXamlType;
+                    #[get]
+                    Type: IXamlType;
+                    fn GetValue(&self, #[in] instance: Object) -> Object;
+                    fn SetValue(&self, #[in] instance: Object, #[in] value: Object);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0xb3765d69_68a5_4b32_8861_fdb90c1f5836)]
+                interface IXamlMetadataProvider {
+                    #[Windows::Foundation::Metadata::DefaultOverload]
+                    #[Windows::Foundation::Metadata::Overload("GetXamlType")]
+                    fn GetXamlType(&self, #[in] r#type: super::Interop::TypeName) -> IXamlType;
+                    #[Windows::Foundation::Metadata::Overload("GetXamlTypeByFullName")]
+                    fn GetXamlType(&self, #[in] fullName: String) -> IXamlType;
+                    fn GetXmlnsDefinitions(&self) -> [XmlnsDefinition];
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlReader)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x24374cf1_cceb_48bf_a514_41b0186f84c2)]
+                interface IXamlReader {}
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(XamlReader)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x9891c6bd_534f_4955_b85a_8a8dc0dca602)]
+                interface IXamlReaderStatics {
+                    fn Load(&self, #[in] xaml: String) -> Object;
+                    fn LoadWithInitialTemplateValidation(&self, #[in] xaml: String) -> Object;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x7920eab1_a2e5_479a_bd50_6cef3c0b4970)]
+                interface IXamlType {
+                    #[get]
+                    BaseType: IXamlType;
+                    #[get]
+                    ContentProperty: IXamlMember;
+                    #[get]
+                    FullName: String;
+                    #[get]
+                    IsArray: bool;
+                    #[get]
+                    IsCollection: bool;
+                    #[get]
+                    IsConstructible: bool;
+                    #[get]
+                    IsDictionary: bool;
+                    #[get]
+                    IsMarkupExtension: bool;
+                    #[get]
+                    IsBindable: bool;
+                    #[get]
+                    ItemType: IXamlType;
+                    #[get]
+                    KeyType: IXamlType;
+                    #[get]
+                    UnderlyingType: super::Interop::TypeName;
+                    fn ActivateInstance(&self) -> Object;
+                    fn CreateFromString(&self, #[in] value: String) -> Object;
+                    fn GetMember(&self, #[in] name: String) -> IXamlMember;
+                    fn AddToVector(&self, #[in] instance: Object, #[in] value: Object);
+                    fn AddToMap(&self, #[in] instance: Object, #[in] key: Object, #[in] value: Object);
+                    fn RunInitializer(&self);
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 458752)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[guid(0x9f0c6e3b_433b_56ad_8f69_78a4dd3e64f9)]
+                interface IXamlType2: IXamlType {
+                    #[get]
+                    BoxedType: IXamlType;
+                }
+                #[Windows::Foundation::Metadata::Composable(IMarkupExtensionFactory, Public, 327680, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 327680)]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                #[unsealed]
+                class MarkupExtension {
+                    IMarkupExtension,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 327680)]
+                    #[Windows::Foundation::Metadata::Overridable]
+                    IMarkupExtensionOverrides,
+                }
+                #[Windows::Foundation::Metadata::AttributeName("markupextensionreturntype")]
+                #[Windows::Foundation::Metadata::AttributeUsage(RuntimeClass)]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 327680)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                attribute MarkupExtensionReturnTypeAttribute {
+                    fn();
+                    ReturnType: Type,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Static(IXamlBinaryWriterStatics, 65536, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                class XamlBinaryWriter {
+                    IXamlBinaryWriter,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                struct XamlBinaryWriterErrorInformation {
+                    InputStreamIndex: u32,
+                    LineNumber: u32,
+                    LinePosition: u32,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Static(IXamlBindingHelperStatics, 65536, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                class XamlBindingHelper {
+                    IXamlBindingHelper,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 262144)]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Static(IXamlMarkupHelperStatics, 262144, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                class XamlMarkupHelper {
+                    IXamlMarkupHelper,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Static(IXamlReaderStatics, 65536, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                class XamlReader {
+                    IXamlReader,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 65536)]
+                #[Windows::Foundation::Metadata::WebHostHidden]
+                struct XmlnsDefinition {
+                    XmlNamespace: String,
+                    Namespace: String,
+                }
+            }
+        }
+    }
+}

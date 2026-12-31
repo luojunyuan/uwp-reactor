@@ -18,7 +18,6 @@ Enable Developer Mode for local package registration. The samples target Windows
 version 2004 (build 19041) or later and declare the Microsoft VCLibs 14 framework.
 
 ```powershell
-git submodule update --init reference/windows-rs
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\examples\run.ps1 -Sample gallery -Detach
 ```
 
