@@ -343,7 +343,48 @@ impl ElementRef<Image> {
     }
 }
 
+impl ElementRef<TextBox> {
+    /// Selects the full text after the current render has been committed.
+    #[must_use]
+    pub fn request_select_all(&self) -> bool {
+        self.enqueue(|object, _, _| ImperativeRequest::SelectAll { object })
+    }
+}
+
+impl ElementRef<Button> {
+    /// Opens the rich flyout attached to this button. The completion reports
+    /// failure, for example if the button no longer has a flyout.
+    #[must_use]
+    pub fn request_show_flyout(
+        &self,
+        completion: impl Fn(Result<(), IntegrationError>) + 'static,
+    ) -> bool {
+        self.enqueue(
+            move |object, binding, target| ImperativeRequest::ShowFlyout {
+                object,
+                completion: current_completion(target, binding, completion),
+            },
+        )
+    }
+
+    /// Observes dismissal of the currently attached rich flyout. Keep the
+    /// returned guard alive until the attachment is removed or replaced.
+    #[must_use]
+    pub fn observe_flyout_closed(&self, callback: impl Fn() + 'static) -> ElementObservation {
+        self.observe(ReferenceObservation::FlyoutClosed(Callback::new(
+            move |()| callback(),
+        )))
+    }
+}
+
 impl ElementRef<Grid> {
+    /// Assigns this grid as the current window's custom drag region, or clears
+    /// the region when `enabled` is false. Extend the view into the title bar first.
+    #[must_use]
+    pub fn request_set_title_bar(&self, enabled: bool) -> bool {
+        self.enqueue(move |object, _, _| ImperativeRequest::SetTitleBar { object, enabled })
+    }
+
     #[must_use]
     pub fn observe_composition_host(
         &self,
@@ -532,6 +573,7 @@ struct ObservationRegistration {
 }
 
 enum ReferenceObservation {
+    FlyoutClosed(Callback<()>),
     SwapChainPanel {
         callback: Callback<SwapChainPanelEvent>,
         rendering: bool,
@@ -547,6 +589,18 @@ impl ObservationRegistration {
         binding: &ReferenceBinding,
     ) -> ImperativeRequest {
         match &self.kind {
+            ReferenceObservation::FlyoutClosed(callback) => {
+                ImperativeRequest::ObserveFlyoutClosed {
+                    object: binding.object,
+                    observation: self.id,
+                    callback: current_observation(
+                        Rc::downgrade(target),
+                        binding.id,
+                        self.id,
+                        callback.clone(),
+                    ),
+                }
+            }
             ReferenceObservation::SwapChainPanel {
                 callback,
                 rendering,
@@ -732,6 +786,22 @@ impl QueuedImperative {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum ImperativeRequest {
+    SelectAll {
+        object: ObjectId,
+    },
+    SetTitleBar {
+        object: ObjectId,
+        enabled: bool,
+    },
+    ShowFlyout {
+        object: ObjectId,
+        completion: Callback<Result<(), IntegrationError>>,
+    },
+    ObserveFlyoutClosed {
+        object: ObjectId,
+        observation: u64,
+        callback: Callback<()>,
+    },
     Focus {
         object: ObjectId,
         completion: Callback<Result<bool, FocusError>>,
@@ -786,7 +856,12 @@ pub(crate) enum ImperativeRequest {
 impl ImperativeRequest {
     fn observation_key(&self) -> Option<(ObjectId, u64)> {
         match self {
-            Self::ObserveSwapChainPanel {
+            Self::ObserveFlyoutClosed {
+                object,
+                observation,
+                ..
+            }
+            | Self::ObserveSwapChainPanel {
                 object,
                 observation,
                 ..
@@ -814,7 +889,8 @@ impl ImperativeRequest {
             Self::Focus { completion, .. } => {
                 completion.call(Err(IntegrationError::Unavailable));
             }
-            Self::RequestSwapChainPanelFrame { completion, .. }
+            Self::ShowFlyout { completion, .. }
+            | Self::RequestSwapChainPanelFrame { completion, .. }
             | Self::Notify { completion, .. }
             | Self::SetSwapChain { completion, .. }
             | Self::SetNativeImageSource { completion, .. }

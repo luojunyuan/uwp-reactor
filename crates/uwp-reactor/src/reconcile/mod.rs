@@ -3,6 +3,8 @@ use super::*;
 mod attachments;
 mod feedback;
 mod graph;
+#[cfg(all(test, feature = "winui2"))]
+mod muxc_tests;
 mod plan;
 mod relations;
 mod retirement;

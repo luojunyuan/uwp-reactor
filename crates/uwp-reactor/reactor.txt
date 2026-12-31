@@ -77,6 +77,7 @@ Windows::UI::Xaml::Controls::IMenuBar::{get_Items}
 Windows::UI::Xaml::Controls::IMenuBarItem::{get_Items}
 Windows::UI::Xaml::Controls::IMenuFlyout::{get_Items}
 Windows::UI::Xaml::Controls::IMenuFlyoutItem::{add_Click, put_Text, remove_Click}
+Windows::UI::Xaml::Controls::IMenuFlyoutItem2::put_Icon
 Windows::UI::Xaml::Controls::IMenuFlyoutSubItem::{get_Items, put_Text}
 Windows::UI::Xaml::Controls::INavigationView3::{put_PaneCustomContent, put_PaneHeader}
 Windows::UI::Xaml::Controls::INavigationView::{add_DisplayModeChanged, add_SelectionChanged, get_IsPaneOpen, get_MenuItems, get_SelectedItem, put_Header, put_PaneFooter, put_SelectedItem, remove_DisplayModeChanged, remove_SelectionChanged}
@@ -98,7 +99,7 @@ Windows::UI::Xaml::Controls::ISplitView::{add_PaneClosed, get_IsPaneOpen, put_Co
 Windows::UI::Xaml::Controls::ISwapChainPanel::{add_CompositionScaleChanged, get_CompositionScaleX, get_CompositionScaleY, remove_CompositionScaleChanged}
 Windows::UI::Xaml::Controls::ISymbolIcon::{put_Symbol}
 Windows::UI::Xaml::Controls::ITextBox2::{put_Header}
-Windows::UI::Xaml::Controls::ITextBox::{add_TextChanged, get_SelectionLength, get_SelectionStart, get_Text, put_SelectionLength, put_SelectionStart, put_Text, remove_TextChanged}
+Windows::UI::Xaml::Controls::ITextBox::{SelectAll, add_TextChanged, get_SelectionLength, get_SelectionStart, get_Text, put_SelectionLength, put_SelectionStart, put_Text, remove_TextChanged}
 Windows::UI::Xaml::Controls::ITimePicker3::{add_SelectedTimeChanged, remove_SelectedTimeChanged}
 Windows::UI::Xaml::Controls::ITimePicker::{put_Header}
 Windows::UI::Xaml::Controls::ITimePickerSelectedValueChangedEventArgs::{get_NewTime}
@@ -128,7 +129,7 @@ Windows::UI::Xaml::Controls::PersonPicture::{CreateInstance}
 Windows::UI::Xaml::Controls::Pivot::{CreateInstance}
 Windows::UI::Xaml::Controls::PivotItem::{CreateInstance}
 Windows::UI::Xaml::Controls::Primitives::IButtonBase::{add_Click, remove_Click}
-Windows::UI::Xaml::Controls::Primitives::IFlyoutBase::{Hide, put_Placement}
+Windows::UI::Xaml::Controls::Primitives::IFlyoutBase::{Hide, ShowAt, add_Closed, remove_Closed, put_Placement}
 Windows::UI::Xaml::Controls::Primitives::IRangeBase::{add_ValueChanged, get_Value, remove_ValueChanged}
 Windows::UI::Xaml::Controls::Primitives::IRangeBaseValueChangedEventArgs::{get_NewValue}
 Windows::UI::Xaml::Controls::Primitives::ISelector::{add_SelectionChanged, get_SelectedIndex, get_SelectedItem, put_SelectedItem, remove_SelectionChanged}
@@ -202,6 +203,7 @@ Windows::UI::Xaml::IUIElement9::{put_CenterPoint, put_OpacityTransition, put_Sca
 Windows::UI::Xaml::IUIElement::{CapturePointer, Measure, ReleasePointerCapture, add_DoubleTapped, add_DragEnter, add_DragLeave, add_DragOver, add_Drop, add_GotFocus, add_KeyUp, add_LostFocus, add_PointerCanceled, add_PointerCaptureLost, add_PointerEntered, add_PointerExited, add_PointerMoved, add_PointerPressed, add_PointerReleased, get_PointerCaptures, put_AllowDrop, remove_DoubleTapped, remove_DragEnter, remove_DragLeave, remove_DragOver, remove_Drop, remove_GotFocus, remove_KeyUp, remove_LostFocus, remove_PointerCanceled, remove_PointerCaptureLost, remove_PointerEntered, remove_PointerExited, remove_PointerMoved, remove_PointerPressed, remove_PointerReleased}
 Windows::UI::Xaml::IVector3Transition::{put_Duration}
 Windows::UI::Xaml::IWindow::{Activate, add_Closed, get_CoreWindow, put_Content, remove_Closed}
+Windows::UI::Xaml::IWindow2::SetTitleBar
 Windows::UI::Xaml::IXamlRoot::{add_Changed, get_RasterizationScale, remove_Changed}
 Windows::UI::Xaml::Input::ICharacterReceivedRoutedEventArgs::{get_Character, get_KeyStatus, put_Handled}
 Windows::UI::Xaml::Input::IKeyRoutedEventArgs2::{get_OriginalKey}

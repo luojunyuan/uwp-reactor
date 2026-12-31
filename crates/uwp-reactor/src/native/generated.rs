@@ -451,6 +451,8 @@ fn theme_style_info(
 }
 generated_collection!(ICommandBarElement, MenuBarItem);
 enum GeneratedHandle {
+    #[cfg(feature = "winui2")]
+    Muxc(Box<winui2::Control>),
     TextBlock(native::TextBlock),
     TextBox(Box<GeneratedTextBox>),
     Button(Box<GeneratedButton>),
@@ -521,6 +523,10 @@ impl GeneratedHandle {
         event_queue: &Rc<NativeEventQueue>,
     ) -> Result<Option<Self>, WinUiError> {
         Ok(Some(match kind {
+            #[cfg(feature = "winui2")]
+            ObjectType::Muxc(kind) => {
+                Self::Muxc(Box::new(winui2::Control::new(kind, object, event_queue)?))
+            }
             ObjectType::TextBlock => Self::TextBlock(native::TextBlock::new()?),
             ObjectType::TextBox => {
                 let value = native::TextBox::new()?;
@@ -1829,6 +1835,8 @@ impl GeneratedHandle {
     }
     fn kind(&self) -> ObjectType {
         match self {
+            #[cfg(feature = "winui2")]
+            Self::Muxc(control) => ObjectType::Muxc(control.kind),
             Self::TextBlock(_) => ObjectType::TextBlock,
             Self::TextBox(_) => ObjectType::TextBox,
             Self::Button(_) => ObjectType::Button,
@@ -1895,6 +1903,8 @@ impl GeneratedHandle {
     }
     fn ui_element(&self) -> Result<native::UIElement, WinUiError> {
         match self {
+            #[cfg(feature = "winui2")]
+            Self::Muxc(control) => Ok(control.element.clone()),
             Self::TextBlock(value) => Ok(value.cast()?),
             Self::TextBox(value) => Ok(value.value.cast()?),
             Self::Button(value) => Ok(value.value.cast()?),
@@ -1964,6 +1974,8 @@ impl GeneratedHandle {
         relation: RelationId,
     ) -> Option<Result<GeneratedCollection, WinUiError>> {
         match (self, relation) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), relation) => control.collection(relation),
             (Self::Grid(value), RelationId::Children) => Some(
                 value
                     .cast::<native::IPanel>()
@@ -2115,6 +2127,8 @@ impl GeneratedHandle {
     }
     fn selected_item(&self, event: EventId) -> Option<Result<Option<IInspectable>, WinUiError>> {
         match (self, event) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), EventId::SelectionChanged) => Some(control.selected_item()),
             (Self::NavigationView(object), EventId::SelectionChanged) => {
                 Some(match object.value.SelectedItem() {
                     Ok(selected) => Ok(Some(selected)),
@@ -2142,6 +2156,10 @@ impl GeneratedHandle {
         selected: Option<&IInspectable>,
     ) -> Option<Result<(), WinUiError>> {
         match (self, event) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), EventId::SelectionChanged) => {
+                Some(control.set_selected_item(selected))
+            }
             (Self::NavigationView(object), EventId::SelectionChanged) => {
                 Some(object.value.SetSelectedItem(selected).map_err(Into::into))
             }
@@ -2157,6 +2175,8 @@ impl GeneratedHandle {
     }
     fn selection_item_is_selected(&self, property: PropertyId) -> Option<Result<bool, WinUiError>> {
         match (self, property) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), PropertyId::IsSelected) => Some(control.is_selected()),
             (Self::NavigationViewItem(object), PropertyId::IsSelected) => Some(
                 object
                     .cast::<native::ISelectorItem>()
@@ -2292,6 +2312,8 @@ impl GeneratedHandle {
             (_, PropertyId::Transitions) => {
                 (native::UIElement::TransitionsProperty, Conversion::Value)
             }
+            #[cfg(feature = "winui2")]
+            (ObjectType::Muxc(kind), id) => return winui2::dependency_property(kind, id),
             (ObjectType::TextBlock, PropertyId::Text) => {
                 (native::TextBlock::TextProperty, Conversion::Value)
             }
@@ -3226,6 +3248,8 @@ impl GeneratedHandle {
     }
     fn read_observed(&self, event: EventId) -> Option<Result<Property, WinUiError>> {
         match (self, event) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), event) => Some(control.read_observed(event)),
             (Self::TextBox(object), EventId::TextChanged) => {
                 let source = object.value.clone();
                 Some(
@@ -3512,6 +3536,8 @@ impl GeneratedHandle {
 
     ) -> Option<Result<(), WinUiError>> {
         match (self, property, value) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), PropertyId::Icon, value) => Some(control.set_icon(value)),
             (Self::TextBox(object), PropertyId::Text, None) => {
                 Some(set_edit_text(&object.value, ""))
             }
@@ -3752,6 +3778,8 @@ impl GeneratedHandle {
         context: EventContext,
     ) -> Option<Result<(), WinUiError>> {
         match self {
+            #[cfg(feature = "winui2")]
+            Self::Muxc(control) => Some(control.set_events(object_id, set, clear)),
             Self::TextBox(object) => Some((|| {
                 if clear.contains(&EventId::TextChanged) {
                     object.text_changed.borrow_mut().set(None);
@@ -4500,6 +4528,8 @@ impl GeneratedHandle {
         child: Option<&native::UIElement>,
     ) -> Option<Result<(), WinUiError>> {
         match (self, relation) {
+            #[cfg(feature = "winui2")]
+            (Self::Muxc(control), relation) => control.set_content(relation, child),
             (Self::TextBox(object), RelationId::Header) => Some(match child {
                 Some(child) => object.value.cast::<native::ITextBox2>().and_then(|control|control.SetHeader(child)).map_err(Into::into),
                 None => object

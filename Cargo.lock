@@ -62,6 +62,8 @@ dependencies = [
 name = "uwp-reactor"
 version = "0.1.0"
 dependencies = [
+ "proc-macro2",
+ "syn",
  "windows",
  "windows-bindgen",
  "windows-collections",

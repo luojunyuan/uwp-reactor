@@ -165,20 +165,32 @@ impl WinUiAdapter {
                     if let Some(items) = self.virtual_items.get(object) {
                         items.reset(keys, *source_revision)?;
                     } else {
-                        let repeater = match self.handles.get(object) {
-                            Some(Handle::Generated(GeneratedHandle::ListView(repeater))) => {
-                                repeater.value.clone()
+                        let queue = Rc::clone(&self.event_queue);
+                        let items = match self.handles.get(object) {
+                            Some(Handle::Generated(GeneratedHandle::ListView(list))) => {
+                                NativeVirtualItems::new(
+                                    &list.value,
+                                    *object,
+                                    keys,
+                                    *source_revision,
+                                    queue,
+                                )?
+                            }
+                            #[cfg(feature = "winui2")]
+                            Some(Handle::Generated(GeneratedHandle::Muxc(control)))
+                                if control.kind == crate::muxc::Kind::ItemsRepeater =>
+                            {
+                                NativeVirtualItems::new_repeater(
+                                    &control.element,
+                                    *object,
+                                    keys,
+                                    *source_revision,
+                                    queue,
+                                )?
                             }
                             Some(_) => return Err(WinUiError::InvalidObject(*object)),
                             None => return Err(WinUiError::MissingObject(*object)),
                         };
-                        let items = NativeVirtualItems::new(
-                            &repeater,
-                            *object,
-                            keys,
-                            *source_revision,
-                            Rc::clone(&self.event_queue),
-                        )?;
                         self.virtual_items.insert(*object, items);
                     }
                 }
@@ -331,6 +343,48 @@ impl WinUiAdapter {
 
     fn apply_imperative(&mut self, request: ImperativeRequest) -> Result<(), WinUiError> {
         match request {
+            ImperativeRequest::SelectAll { object } => {
+                if let Some(Handle::Generated(GeneratedHandle::TextBox(control))) =
+                    self.handles.get(&object)
+                {
+                    control.value.SelectAll()?;
+                }
+            }
+            ImperativeRequest::SetTitleBar { object, enabled } => {
+                let element = enabled.then(|| self.ui_element(object)).transpose()?;
+                native::Window::Current()?
+                    .cast::<native::IWindow2>()?
+                    .SetTitleBar(element.as_ref())?;
+            }
+            ImperativeRequest::ShowFlyout { object, completion } => {
+                let result = if let Some((flyout, _, _)) = self.flyouts.get(&object) {
+                    let anchor = self
+                        .ui_element(object)?
+                        .cast::<native::FrameworkElement>()?;
+                    flyout
+                        .cast::<native::IFlyoutBase>()?
+                        .ShowAt(&anchor)
+                        .map_err(integration_error)
+                } else {
+                    Err(IntegrationError::Unavailable)
+                };
+                completion.call(result);
+            }
+            ImperativeRequest::ObserveFlyoutClosed {
+                object,
+                observation,
+                callback,
+            } => {
+                if let Some((flyout, _, _)) = self.flyouts.get(&object) {
+                    let closed = flyout
+                        .cast::<native::IFlyoutBase>()?
+                        .Closed(local::handler(move |_, _| callback.call(())))?;
+                    self.observations.insert(
+                        (object, observation),
+                        ObservationSubscription::FlyoutClosed { _closed: closed },
+                    );
+                }
+            }
             ImperativeRequest::Focus { object, completion } => {
                 completion.call(
                     self.focus(object)

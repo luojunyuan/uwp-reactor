@@ -210,6 +210,20 @@ impl WinUiAdapter {
             control.source.set(false);
         }
         let applied = match (property, value) {
+            (PropertyId::ItemTooltips, _) if kind == ObjectType::ComboBox => {
+                let items = self.ui_element(object)?.cast::<native::IItemsControl>()?;
+                let template = if matches!(value, Some(PropertyValue::Bool(true))) {
+                    Some(native::XamlReader::Load(
+                        "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>\
+                         <TextBlock Text='{Binding}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding}'/>\
+                         </DataTemplate>"
+                    )?.cast::<native::DataTemplate>()?)
+                } else {
+                    None
+                };
+                items.SetItemTemplate(template.as_ref())?;
+                return Ok(None);
+            }
             (PropertyId::Resources, None) => {
                 Some(self.set_resource_overrides(object, &ResourceOverrides::default()))
             }

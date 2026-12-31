@@ -9,6 +9,12 @@ use uwp_reactor::*;
 
 pub fn route(tag: &str) -> Option<View> {
     Some(match tag {
+        #[cfg(feature = "winui2")]
+        "winui-compare" => View::component::<crate::pages::winui2::Compare>(()),
+        #[cfg(feature = "winui2")]
+        "winui-feedback" => View::component::<crate::pages::winui2::Feedback>(()),
+        #[cfg(feature = "winui2")]
+        "winui-collections" => View::component::<crate::pages::winui2::Collections>(()),
         "materials" => design::materials_page(),
         "button" => View::component::<basic_input::ButtonPage>(()),
         "check-box" => View::component::<basic_input::CheckBoxPage>(()),

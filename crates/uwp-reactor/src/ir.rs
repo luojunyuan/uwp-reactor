@@ -157,9 +157,10 @@ pub fn property_contracts(kind: ObjectType) -> &'static [PropertyContract] {
     static CONTRACTS: OnceLock<Vec<&'static [PropertyContract]>> = OnceLock::new();
     let contracts = CONTRACTS.get_or_init(|| {
         let mut unique = Vec::<&'static [PropertyContract]>::new();
-        ALL_OBJECT_TYPES
-            .iter()
-            .copied()
+        let kinds = ALL_OBJECT_TYPES.iter().copied();
+        #[cfg(feature = "winui2")]
+        let kinds = kinds.chain(crate::muxc::Kind::ALL.iter().copied().map(ObjectType::Muxc));
+        kinds
             .map(|kind| {
                 let mut current = ALL_PROPERTY_IDS
                     .iter()

@@ -4,10 +4,33 @@ use bindings::*;
 
 use windows_core::Result;
 
+#[cfg(not(feature = "winui2"))]
 implement_decl! {
     #[compose]
     impl ReactorApplicationOverrides as pub ReactorApplicationOverrides_Impl:
         [IApplicationOverrides]
+}
+
+#[cfg(feature = "winui2")]
+implement_decl! {
+    #[compose]
+    impl ReactorApplicationOverrides as pub ReactorApplicationOverrides_Impl:
+        [IApplicationOverrides, IXamlMetadataProvider]
+}
+
+#[cfg(feature = "winui2")]
+impl IXamlMetadataProvider_Impl for ReactorApplicationOverrides_Impl {
+    fn GetXamlType(&self, name: &TypeName) -> Result<IXamlType> {
+        muxc::metadata_provider()?.GetXamlType(name)
+    }
+
+    fn GetXamlTypeByFullName(&self, name: &HSTRING) -> Result<IXamlType> {
+        muxc::metadata_provider()?.GetXamlTypeByFullName(&name.to_string_lossy())
+    }
+
+    fn GetXmlnsDefinitions(&self) -> Result<windows_core::Array<XmlnsDefinition>> {
+        muxc::metadata_provider()?.GetXmlnsDefinitions()
+    }
 }
 
 type LaunchHandler = Box<dyn FnOnce() -> Result<()> + Send>;
@@ -23,8 +46,21 @@ impl ReactorApplicationOverrides {
         }
     }
 }
+impl ReactorApplicationOverrides_Impl {
+    fn launch_or_activate(&self) -> Result<()> {
+        let launch = self.on_launched.lock().unwrap().take();
+        match launch {
+            Some(launch) => launch(),
+            None => Window::Current()?.Activate(),
+        }
+    }
+}
+
 impl IApplicationOverrides_Impl for ReactorApplicationOverrides_Impl {
-    fn OnActivated(&self, _: Ref<IActivatedEventArgs>) -> Result<()> {
+    fn OnActivated(&self, args: Ref<IActivatedEventArgs>) -> Result<()> {
+        if args.ok()?.Kind()? == ActivationKind::Protocol {
+            return self.launch_or_activate();
+        }
         Ok(())
     }
 
@@ -58,12 +94,15 @@ impl IApplicationOverrides_Impl for ReactorApplicationOverrides_Impl {
     fn OnWindowCreated(&self, _: Ref<WindowCreatedEventArgs>) -> Result<()> {
         Ok(())
     }
-    fn OnLaunched(&self, _args: Ref<LaunchActivatedEventArgs>) -> Result<()> {
-        let launch = self.on_launched.lock().unwrap().take();
-        match launch {
-            Some(launch) => launch(),
-            None => Window::Current()?.Activate(),
+    fn OnLaunched(&self, args: Ref<LaunchActivatedEventArgs>) -> Result<()> {
+        if args
+            .ok()?
+            .cast::<IPrelaunchActivatedEventArgs>()?
+            .PrelaunchActivated()?
+        {
+            return Ok(());
         }
+        self.launch_or_activate()
     }
 }
 

@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[path = "../../start.rs"]
+mod start;
+
 use uwp_reactor::*;
 
 struct Counter {
@@ -30,5 +33,5 @@ impl Component for Counter {
 }
 
 fn main() {
-    App::run_component::<Counter>(()).unwrap();
+    start::run::<Counter>();
 }

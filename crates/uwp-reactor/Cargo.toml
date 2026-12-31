@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "A declarative UWP UI runtime with generated Windows.UI.Xaml projections"
+repository = "https://github.com/luojunyuan/uwp-reactor"
 publish = false
+
+[features]
+winui2 = ["dep:proc-macro2", "dep:syn"]
 
 [dependencies]
 windows = { workspace = true, default-features = false, features = ["Win32_System_Com", "UI_Core"] }
@@ -17,5 +21,7 @@ windows-time = { workspace = true }
 windows-threading = { workspace = true }
 
 [build-dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"], optional = true }
+syn = { version = "2", features = ["full", "visit"], optional = true }
 windows-bindgen = { workspace = true }
 windows-rdl = { workspace = true }

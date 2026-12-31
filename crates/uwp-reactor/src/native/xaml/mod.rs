@@ -14,6 +14,9 @@ mod relations;
 mod style;
 mod virtualization;
 mod window;
+#[cfg(feature = "winui2")]
+#[path = "../muxc/controls.rs"]
+mod winui2;
 
 pub(crate) use adapter::SharedWinUiAdapter;
 use attachments::*;
@@ -251,6 +254,9 @@ macro_rules! generated_collection {
 include!("../generated.rs");
 
 enum ObservationSubscription {
+    FlyoutClosed {
+        _closed: windows_core::EventRevoker,
+    },
     SwapChainPanel {
         _rendering: Option<windows_core::EventRevoker>,
         _scale: windows_core::EventRevoker,

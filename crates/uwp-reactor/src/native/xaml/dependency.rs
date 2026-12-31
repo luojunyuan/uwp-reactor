@@ -11,6 +11,10 @@ pub(super) enum Conversion {
     NativeColor,
     PathData,
     Rating,
+    #[cfg(feature = "winui2")]
+    NumberBox,
+    #[cfg(feature = "winui2")]
+    MuxcEnum,
     Uri,
 }
 
@@ -86,6 +90,14 @@ fn box_property_value(
         (PropertyValue::OptionalDateTime(value), _) => value.map_or(Ok(None), boxed),
         (PropertyValue::OptionalF64(value), Conversion::Rating) => {
             boxed(native_rating_value(*value))
+        }
+        #[cfg(feature = "winui2")]
+        (PropertyValue::OptionalF64(value), Conversion::NumberBox) => {
+            boxed(value.unwrap_or(f64::NAN))
+        }
+        #[cfg(feature = "winui2")]
+        (PropertyValue::Enum { kind, variant }, Conversion::MuxcEnum) => {
+            Ok(Some(winui2::box_enum(kind, variant)))
         }
         (PropertyValue::FontWeight(value), _) => boxed(native::FontWeight {
             weight: value.value(),

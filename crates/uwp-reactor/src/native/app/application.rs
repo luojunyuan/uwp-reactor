@@ -28,7 +28,18 @@ impl App {
     where
         A::Input: Send,
     {
-        run(move |dispatcher| Ok(ApplicationHost::<A>::new(dispatcher, input)))
+        AppOptions::default().run_application::<A>(input)
+    }
+}
+
+impl AppOptions {
+    pub fn run_application<A: Application>(self, input: A::Input) -> windows_core::Result<()>
+    where
+        A::Input: Send,
+    {
+        run(self, move |dispatcher| {
+            Ok(ApplicationHost::<A>::new(dispatcher, input))
+        })
     }
 }
 

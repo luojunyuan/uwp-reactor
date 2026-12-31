@@ -4545,6 +4545,11 @@ impl ComboBox {
             .property(PropertyId::IsEditable, PropertyValue::Bool(is_editable));
         self
     }
+    /// Trim long strings with an ellipsis and show the full item in a tooltip.
+    pub fn item_tooltips(mut self, enabled: bool) -> Self {
+        self.0 = self.0.property(PropertyId::ItemTooltips, PropertyValue::Bool(enabled));
+        self
+    }
     pub fn items_source(
         mut self,
         items_source: impl IntoIterator<Item = impl Into<Rc<str>>>,

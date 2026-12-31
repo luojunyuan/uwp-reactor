@@ -322,6 +322,37 @@ fn uwp_schema_accounts_for_every_reference_object() {
 }
 
 #[test]
+fn menu_reuses_callbacks_but_rebuilds_for_a_new_icon_or_placement() {
+    let menu = |symbol| {
+        Menu::new(
+            [MenuItem::item_with_icon("go", "Go", Icon::symbol(symbol))],
+            |_| {},
+        )
+    };
+    let original = menu(Symbol::Home);
+    assert!(original.same_content(&menu(Symbol::Home)));
+    assert!(!original.same_content(&menu(Symbol::Edit)));
+    assert!(!original.same_content(&menu(Symbol::Home).placement(FlyoutPlacement::Bottom)));
+}
+
+#[test]
+fn combobox_item_tooltips_can_be_combined_with_a_controlled_selection() {
+    let combo: View = ComboBox::new()
+        .item_tooltips(true)
+        .items_source(["One", "Two"])
+        .selected_index(1)
+        .into();
+    let DeclaredNode::Object(combo) = combo.0 else {
+        unreachable!()
+    };
+    DeclarationValidator::default().validate(&combo);
+    assert!(
+        property_order(ObjectType::ComboBox, PropertyId::ItemTooltips)
+            < property_order(ObjectType::ComboBox, PropertyId::ItemsSource)
+    );
+}
+
+#[test]
 #[should_panic(expected = "duplicate key")]
 fn context_menu_rejects_duplicate_nested_keys() {
     let menu = [

@@ -198,6 +198,13 @@ fn queue_exit(dispatcher: &CoreDispatcher) {
 
 pub struct App;
 
+/// Startup configuration shared by the application's independently dispatched views.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AppOptions {
+    #[cfg(feature = "winui2")]
+    resources: crate::muxc::ControlsResourcesVersion,
+}
+
 struct ComponentWindowState {
     host: ComponentHost,
     window: NativeWindow,
@@ -507,6 +514,8 @@ where
 {
     let view = CoreApplication::CreateNewViewFromMainView()?;
     let dispatcher = view.cast::<ICoreApplicationView2>()?.Dispatcher()?;
+    #[cfg(feature = "winui2")]
+    let resources = muxc::current_resources();
     let startup = Mutex::new(Some((input, policy)));
     dispatcher.enqueue(
         CoreDispatcherPriority::Normal,
@@ -515,6 +524,11 @@ where
                 return;
             };
             SECONDARY_VIEW.set(true);
+            #[cfg(feature = "winui2")]
+            if muxc::initialize_view(resources).is_err() {
+                exit_ui_thread();
+                return;
+            }
             if show_secondary_view(component::<W>("root", input), policy).is_err() {
                 exit_ui_thread();
             }
@@ -595,6 +609,13 @@ impl Drop for LiveApplication {
 }
 
 impl App {
+    /// Select the global XAML control resources before starting the application.
+    /// The default keeps the system dictionaries and control styles.
+    #[cfg(feature = "winui2")]
+    pub fn with_resources(resources: crate::muxc::ControlsResourcesVersion) -> AppOptions {
+        AppOptions { resources }
+    }
+
     /// Runs a component in one window. The application exits when its last window closes.
     pub fn run_component<C: Component>(input: C::Input) -> windows_core::Result<()>
     where
@@ -610,7 +631,28 @@ impl App {
     where
         C::Input: Send,
     {
-        run(move |dispatcher| {
+        AppOptions::default().run_component_with_policy::<C>(input, policy)
+    }
+}
+
+impl AppOptions {
+    #[cfg(feature = "winui2")]
+    pub fn run_component<C: Component>(self, input: C::Input) -> windows_core::Result<()>
+    where
+        C::Input: Send,
+    {
+        self.run_component_with_policy::<C>(input, WindowPolicy::new())
+    }
+
+    pub fn run_component_with_policy<C: Component>(
+        self,
+        input: C::Input,
+        policy: WindowPolicy,
+    ) -> windows_core::Result<()>
+    where
+        C::Input: Send,
+    {
+        run(self, move |dispatcher| {
             let application = LiveApplication::new(dispatcher, true);
             application.open(component::<C>("root", input), policy)?;
             Ok(application)
@@ -623,6 +665,7 @@ impl App {
 /// `startup` creates the host that owns the application's windows. The host is dropped before
 /// the remaining dispatcher registrations and the UWP application object.
 fn run<T: 'static>(
+    _options: AppOptions,
     startup: impl FnOnce(&CoreDispatcher) -> windows_core::Result<T> + Send + 'static,
 ) -> windows_core::Result<()> {
     use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
@@ -648,7 +691,11 @@ fn run<T: 'static>(
         };
         let launch_result = Arc::clone(&init_result);
         let on_launched = Box::new(move || {
-            match CoreDispatcher::current().and_then(|queue| startup(&queue)) {
+            match CoreDispatcher::current().and_then(|queue| {
+                #[cfg(feature = "winui2")]
+                muxc::initialize_view(_options.resources)?;
+                startup(&queue)
+            }) {
                 Ok(host) => HOST.with(|slot| *slot.borrow_mut() = Some(Box::new(host))),
                 Err(error) => {
                     *launch_result.lock().unwrap() = Err(error);

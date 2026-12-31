@@ -42,6 +42,8 @@ impl WindowConstraints {
 /// Window theme and preferred dimensions declared by a component.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WindowVisuals {
+    #[cfg(feature = "winui2")]
+    pub(crate) backdrop_material: bool,
     pub(crate) client_size: Option<(f64, f64)>,
     pub(crate) constraints: Option<WindowConstraints>,
     pub(crate) theme: WindowTheme,
@@ -50,6 +52,14 @@ pub struct WindowVisuals {
 impl WindowVisuals {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Use WinUI 2 BackdropMaterial on a native Page behind the root view.
+    /// Leave the root background transparent to see the system material.
+    #[cfg(feature = "winui2")]
+    pub fn backdrop_material(mut self, enabled: bool) -> Self {
+        self.backdrop_material = enabled;
+        self
     }
 
     /// Requests the native client-area size in DIPs, subject to UWP view management.

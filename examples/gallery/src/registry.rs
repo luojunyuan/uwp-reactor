@@ -22,9 +22,35 @@ pub const CATEGORIES: &[&str] = &[
     "Navigation",
     "Status and Info",
     "Text",
+    #[cfg(feature = "winui2")]
+    "WinUI 2",
 ];
 
 pub const ALL_CONTROLS: &[ControlInfo] = &[
+    #[cfg(feature = "winui2")]
+    ControlInfo {
+        title: "System and WinUI controls",
+        description: "Compare NavigationView and ProgressRing with the same data and theme.",
+        category: "WinUI 2",
+        tag: "winui-compare",
+        image: "NavigationView.png",
+    },
+    #[cfg(feature = "winui2")]
+    ControlInfo {
+        title: "Input and feedback",
+        description: "Try NumberBox, RadioButtons, InfoBar, InfoBadge, ImageIcon, Expander and TeachingTip.",
+        category: "WinUI 2",
+        tag: "winui-feedback",
+        image: "RadioButton.png",
+    },
+    #[cfg(feature = "winui2")]
+    ControlInfo {
+        title: "Tabs and collections",
+        description: "Navigate with BreadcrumbBar, edit TabView items and scroll an ItemsRepeater.",
+        category: "WinUI 2",
+        tag: "winui-collections",
+        image: "ListView.png",
+    },
     ControlInfo {
         title: "Button",
         description: "A button that responds to user clicks.",

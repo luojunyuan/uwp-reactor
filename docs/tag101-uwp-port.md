@@ -8,6 +8,10 @@ event, Windows build or device.
 
 ## Missing objects
 
+This table describes the default system build. The optional [WinUI 2.8.7 feature](winui2.md)
+provides 11 of the following objects under `uwp_reactor::muxc`, plus a separate
+`NavigationView`, `NavigationViewItem` and `ProgressRing`.
+
 | Reference object | System UWP support and alternatives |
 | --- | --- |
 | `BreadcrumbBar` | Compose navigation buttons in a panel. |
@@ -28,21 +32,20 @@ event, Windows build or device.
 | `TitleBar` | `window_frame` sets the title and renders its content under the system title bar. |
 | `WebView2` | No WebView2 runtime integration or typed WebView2 reference. |
 
-Microsoft.UI.Xaml 2.8 is outside this port. There is no build-time probe, manifest
-dependency, automatic resource installation or feature for that package. The
-[WinUI 2.8.7 proposal](winui2.md) maps these omissions to potential `muxc` controls
-and describes how applications could opt into their styles.
+With `winui2`, the remaining omissions are `ScrollView`, `SelectorBar`, `SelectorBarItem`,
+`SystemBackdropElement`, `TitleBar` and `WebView2`. WebView2 needs a separate SDK,
+loader and runtime deployment decision.
 
 ## Partial support
 
 | Area | Current behavior |
 | --- | --- |
 | Window hosting | `ComponentContext::open_window` creates an independent UWP view with its own UI thread and `Send` input. The application model publishes a primary view. No raw HWND, tray, desktop placement, presenter settings, per-window icons or Mica. |
-| NavigationView | The system version has pane content and flat menu items. Footer menu collections, nested navigation items and item expansion are absent. |
-| ProgressRing | Supports `is_active`. UWP lacks determinate progress and range values on this control. Use `ProgressBar` for numeric progress. |
+| NavigationView | The system version has pane content and flat menu items. `muxc::NavigationView` adds footer collections, nested items and expansion. |
+| ProgressRing | The system version supports `is_active`. Use `ProgressBar` or `muxc::ProgressRing` for numeric progress. |
 | Border | The WinUI protected pointer cursor property is unavailable. |
-| Icons | Symbol, glyph, URI bitmap and path icons are supported. Encoded and SVG images use `Image`. |
-| Virtualization | `VirtualSource` uses `ListViewBase.ContainerContentChanging` and pooled UWP containers. Explicit items and a virtual source are mutually exclusive. |
+| Icons | Symbol, glyph, URI bitmap and path icons are supported. Encoded and SVG images use `Image` or `muxc::ImageIcon`. |
+| Virtualization | `ListView` uses `ListViewBase.ContainerContentChanging`. Its explicit items and virtual source are mutually exclusive. `muxc::ItemsRepeater` shares the keyed `VirtualSource` and uses native element preparation and clearing events. |
 | Windows versions | Recent SDK interfaces are queried when needed. The manifest alone does not guarantee those interfaces exist on every Windows 10 build. |
 
 ## Verification

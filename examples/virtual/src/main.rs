@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[path = "../../start.rs"]
+mod start;
+
 use std::rc::Rc;
 use std::time::Duration;
 use uwp_reactor::*;
@@ -371,5 +374,5 @@ impl Component for TaskRow {
 }
 
 fn main() {
-    App::run_component::<TaskEditor>(()).unwrap();
+    start::run::<TaskEditor>();
 }

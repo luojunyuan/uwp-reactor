@@ -67,6 +67,8 @@ pub enum ObjectType {
     RichEditBox,
     RichTextBlock,
     SwapChainPanel,
+    #[cfg(feature = "winui2")]
+    Muxc(crate::muxc::Kind),
 }
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum PropertyId {
@@ -140,6 +142,7 @@ pub enum PropertyId {
     IsColorChannelTextInputVisible,
     IsColorSliderVisible,
     IsEditable,
+    ItemTooltips,
     IsEnabled,
     IsGroupLabelVisible,
     IsHexInputVisible,
@@ -236,6 +239,40 @@ pub enum PropertyId {
     Y1,
     Y2,
     YearVisible,
+    #[cfg(feature = "winui2")]
+    ActionButtonContent,
+    #[cfg(feature = "winui2")]
+    CanReorderTabs,
+    #[cfg(feature = "winui2")]
+    CloseButtonContent,
+    #[cfg(feature = "winui2")]
+    IsAddTabButtonVisible,
+    #[cfg(feature = "winui2")]
+    IsClosable,
+    #[cfg(feature = "winui2")]
+    IsExpanded,
+    #[cfg(feature = "winui2")]
+    IsLightDismissEnabled,
+    #[cfg(feature = "winui2")]
+    IsOpen,
+    #[cfg(feature = "winui2")]
+    MaxColumns,
+    #[cfg(feature = "winui2")]
+    MaxVisiblePips,
+    #[cfg(feature = "winui2")]
+    Message,
+    #[cfg(feature = "winui2")]
+    NumberOfPages,
+    #[cfg(feature = "winui2")]
+    PreferredPlacement,
+    #[cfg(feature = "winui2")]
+    Severity,
+    #[cfg(feature = "winui2")]
+    SmallChange,
+    #[cfg(feature = "winui2")]
+    SpinButtonPlacementMode,
+    #[cfg(feature = "winui2")]
+    Subtitle,
 }
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum RelationId {
@@ -253,6 +290,10 @@ pub enum RelationId {
     PrimaryCommands,
     Roots,
     SecondaryCommands,
+    #[cfg(feature = "winui2")]
+    FooterMenuItems,
+    #[cfg(feature = "winui2")]
+    TabItems,
 }
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum EventId {
@@ -298,6 +339,18 @@ pub enum EventId {
     Toggled,
     Unchecked,
     ValueChanged,
+    #[cfg(feature = "winui2")]
+    ActionButtonClick,
+    #[cfg(feature = "winui2")]
+    AddTabButtonClick,
+    #[cfg(feature = "winui2")]
+    IsExpandedChanged,
+    #[cfg(feature = "winui2")]
+    ItemClicked,
+    #[cfg(feature = "winui2")]
+    TabCloseRequested,
+    #[cfg(feature = "winui2")]
+    TabItemsChanged,
 }
 pub fn object_category(kind: ObjectType) -> ObjectCategory {
     match kind {
@@ -366,10 +419,14 @@ pub fn object_category(kind: ObjectType) -> ObjectCategory {
         ObjectType::RichEditBox => ObjectCategory::Visual,
         ObjectType::RichTextBlock => ObjectCategory::Visual,
         ObjectType::SwapChainPanel => ObjectCategory::Visual,
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(_) => ObjectCategory::Visual,
     }
 }
 pub fn selection_contract(kind: ObjectType) -> Option<SelectionContract> {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(control) => control.selection(),
         ObjectType::NavigationView => Some(SelectionContract {
             relations: &[RelationId::MenuItems],
             item: ObjectType::NavigationViewItem,
@@ -389,6 +446,8 @@ pub fn selection_contract(kind: ObjectType) -> Option<SelectionContract> {
 }
 pub fn index_contract(kind: ObjectType) -> Option<IndexContract> {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(control) => control.index(),
         ObjectType::ListView => Some(IndexContract {
             property: PropertyId::SelectedIndex,
             items: IndexItems::Relation(RelationId::Items),
@@ -429,6 +488,8 @@ pub fn index_contract(kind: ObjectType) -> Option<IndexContract> {
 }
 pub fn coerced_property(kind: ObjectType, id: PropertyId) -> Option<PropertyId> {
     match (kind, id) {
+        #[cfg(feature = "winui2")]
+        (ObjectType::Muxc(control), id) => control.coerced_property(id),
         (ObjectType::TextBox, PropertyId::AcceptsReturn) => Some(PropertyId::Text),
         (ObjectType::Slider, PropertyId::Minimum) => Some(PropertyId::Value),
         (ObjectType::Slider, PropertyId::Maximum) => Some(PropertyId::Value),
@@ -438,6 +499,8 @@ pub fn coerced_property(kind: ObjectType, id: PropertyId) -> Option<PropertyId> 
 }
 pub fn controlled_event(kind: ObjectType, id: PropertyId) -> Option<EventId> {
     match (kind, id) {
+        #[cfg(feature = "winui2")]
+        (ObjectType::Muxc(control), id) => control.controlled_event(id),
         (ObjectType::TextBox, PropertyId::Text) => Some(EventId::TextChanged),
         (ObjectType::CheckBox, PropertyId::IsChecked) => Some(EventId::IsCheckedChanged),
         (ObjectType::Slider, PropertyId::Value) => Some(EventId::ValueChanged),
@@ -462,6 +525,11 @@ pub fn controlled_event(kind: ObjectType, id: PropertyId) -> Option<EventId> {
 }
 pub fn reorder_contracts(kind: ObjectType) -> &'static [ReorderContract] {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(crate::muxc::Kind::TabView) => &[ReorderContract {
+            relation: RelationId::TabItems,
+            event: EventId::TabItemsChanged,
+        }],
         ObjectType::ListView => &[ReorderContract {
             relation: RelationId::Items,
             event: EventId::DragItemsCompleted,
@@ -475,6 +543,8 @@ pub fn reorder_contracts(kind: ObjectType) -> &'static [ReorderContract] {
 }
 pub fn event_contracts(kind: ObjectType) -> &'static [EventContract] {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(control) => control.events(),
         ObjectType::TextBlock => &[],
         ObjectType::TextBox => &[EventContract {
             id: EventId::TextChanged,
@@ -953,6 +1023,14 @@ pub fn property_contract(kind: ObjectType, id: PropertyId) -> Option<PropertyCon
             }
             _ => {}
         }
+    }
+    #[cfg(feature = "winui2")]
+    if let ObjectType::Muxc(control) = kind {
+        return control
+            .properties()
+            .iter()
+            .copied()
+            .find(|property| property.id == id);
     }
     if id == PropertyId::IsEnabled
         && matches!(
@@ -1884,10 +1962,12 @@ pub fn property_contract(kind: ObjectType, id: PropertyId) -> Option<PropertyCon
             id,
             value: ValueType::String,
         }),
-        (ObjectType::ComboBox, PropertyId::IsEditable) => Some(PropertyContract {
-            id,
-            value: ValueType::Bool,
-        }),
+        (ObjectType::ComboBox, PropertyId::IsEditable | PropertyId::ItemTooltips) => {
+            Some(PropertyContract {
+                id,
+                value: ValueType::Bool,
+            })
+        }
         (ObjectType::ComboBox, PropertyId::ItemsSource) => Some(PropertyContract {
             id,
             value: ValueType::StringList,
@@ -2301,9 +2381,10 @@ pub(crate) fn property_order(kind: ObjectType, id: PropertyId) -> usize {
         (ObjectType::RatingControl, PropertyId::Value) => 33,
         (ObjectType::ComboBox, PropertyId::PlaceholderText) => 30,
         (ObjectType::ComboBox, PropertyId::IsEditable) => 31,
-        (ObjectType::ComboBox, PropertyId::ItemsSource) => 32,
-        (ObjectType::ComboBox, PropertyId::SelectedIndex) => 33,
-        (ObjectType::ComboBox, PropertyId::IsEnabled) => 34,
+        (ObjectType::ComboBox, PropertyId::ItemTooltips) => 32,
+        (ObjectType::ComboBox, PropertyId::ItemsSource) => 33,
+        (ObjectType::ComboBox, PropertyId::SelectedIndex) => 34,
+        (ObjectType::ComboBox, PropertyId::IsEnabled) => 35,
         (ObjectType::Pivot, PropertyId::Title) => 30,
         (ObjectType::Pivot, PropertyId::SelectedIndex) => 31,
         (ObjectType::PivotItem, PropertyId::Header) => 30,
@@ -2362,6 +2443,12 @@ pub(crate) fn property_order(kind: ObjectType, id: PropertyId) -> usize {
         (ObjectType::RichTextBlock, PropertyId::IsTextSelectionEnabled) => 31,
         (ObjectType::RichTextBlock, PropertyId::TextWrapping) => 32,
         (ObjectType::RichTextBlock, PropertyId::FontSize) => 33,
+        #[cfg(feature = "winui2")]
+        (ObjectType::Muxc(control), id) => control
+            .properties()
+            .iter()
+            .position(|property| property.id == id)
+            .map_or(usize::MAX, |index| 30 + index),
         _ => usize::MAX,
     }
 }
@@ -2505,6 +2592,7 @@ pub(crate) const ALL_PROPERTY_IDS: &[PropertyId] = &[
     PropertyId::IsColorChannelTextInputVisible,
     PropertyId::IsColorSliderVisible,
     PropertyId::IsEditable,
+    PropertyId::ItemTooltips,
     PropertyId::IsEnabled,
     PropertyId::IsGroupLabelVisible,
     PropertyId::IsHexInputVisible,
@@ -2601,10 +2689,46 @@ pub(crate) const ALL_PROPERTY_IDS: &[PropertyId] = &[
     PropertyId::Y1,
     PropertyId::Y2,
     PropertyId::YearVisible,
+    #[cfg(feature = "winui2")]
+    PropertyId::ActionButtonContent,
+    #[cfg(feature = "winui2")]
+    PropertyId::CanReorderTabs,
+    #[cfg(feature = "winui2")]
+    PropertyId::CloseButtonContent,
+    #[cfg(feature = "winui2")]
+    PropertyId::IsAddTabButtonVisible,
+    #[cfg(feature = "winui2")]
+    PropertyId::IsClosable,
+    #[cfg(feature = "winui2")]
+    PropertyId::IsExpanded,
+    #[cfg(feature = "winui2")]
+    PropertyId::IsLightDismissEnabled,
+    #[cfg(feature = "winui2")]
+    PropertyId::IsOpen,
+    #[cfg(feature = "winui2")]
+    PropertyId::MaxColumns,
+    #[cfg(feature = "winui2")]
+    PropertyId::MaxVisiblePips,
+    #[cfg(feature = "winui2")]
+    PropertyId::Message,
+    #[cfg(feature = "winui2")]
+    PropertyId::NumberOfPages,
+    #[cfg(feature = "winui2")]
+    PropertyId::PreferredPlacement,
+    #[cfg(feature = "winui2")]
+    PropertyId::Severity,
+    #[cfg(feature = "winui2")]
+    PropertyId::SmallChange,
+    #[cfg(feature = "winui2")]
+    PropertyId::SpinButtonPlacementMode,
+    #[cfg(feature = "winui2")]
+    PropertyId::Subtitle,
 ];
 #[cfg(test)]
 pub(crate) fn object_index(kind: ObjectType) -> usize {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(control) => ALL_OBJECT_TYPES.len() + control as usize,
         ObjectType::TextBlock => 0,
         ObjectType::TextBox => 1,
         ObjectType::Button => 2,
@@ -2674,6 +2798,8 @@ pub(crate) fn object_index(kind: ObjectType) -> usize {
 }
 pub fn relation_contracts(kind: ObjectType) -> &'static [RelationContract] {
     match kind {
+        #[cfg(feature = "winui2")]
+        ObjectType::Muxc(control) => control.relations(),
         ObjectType::TextBlock => &[],
         ObjectType::TextBox => &[RelationContract {
             id: RelationId::Header,

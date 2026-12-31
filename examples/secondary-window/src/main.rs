@@ -1,11 +1,16 @@
 #![windows_subsystem = "windows"]
 
+#[path = "../../start.rs"]
+mod start;
+
 use uwp_reactor::*;
 
 #[derive(Clone, Copy)]
 enum CounterMessage {
     Decrement,
     Increment,
+    #[cfg(feature = "winui2")]
+    Edit(Option<f64>),
 }
 
 struct CounterWindow {
@@ -22,14 +27,21 @@ impl Component for CounterWindow {
 
     fn update(&mut self, message: CounterMessage, _context: &ComponentContext<Self>) {
         match message {
-            CounterMessage::Decrement => self.count -= 1,
-            CounterMessage::Increment => self.count += 1,
+            CounterMessage::Decrement => self.count = self.count.saturating_sub(1),
+            CounterMessage::Increment => self.count = self.count.saturating_add(1),
+            #[cfg(feature = "winui2")]
+            CounterMessage::Edit(value) => self.count = value.unwrap_or_default().round() as i32,
         }
     }
 
     fn view(&self, number: &u32, context: &mut ViewContext<Self>) -> View {
         context.window_title(format!("Counter window #{number}"));
-        context.window_visuals(WindowVisuals::new().client_size(320.0, 220.0));
+        let height = if cfg!(feature = "winui2") {
+            320.0
+        } else {
+            220.0
+        };
+        context.window_visuals(WindowVisuals::new().client_size(320.0, height));
         Border::new()
             .padding(Thickness::uniform(24.0))
             .content(
@@ -38,6 +50,14 @@ impl Component for CounterWindow {
                     TextBlock::new()
                         .text(format!("Count: {}", self.count))
                         .font_size(28.0),
+                    #[cfg(feature = "winui2")]
+                    muxc::NumberBox::new()
+                        .header(format!("WinUI 2 · {:?}", start::resources()))
+                        .minimum(i32::MIN as f64)
+                        .maximum(i32::MAX as f64)
+                        .value(self.count as f64)
+                        .spin_button_placement_mode(muxc::NumberBoxSpinButtonPlacementMode::Inline)
+                        .on_value_changed(context.callback(CounterMessage::Edit)),
                     StackPanel::new()
                         .orientation(Orientation::Horizontal)
                         .spacing(8.0)
@@ -80,6 +100,12 @@ impl Component for SecondaryWindowSample {
             .padding(Thickness::uniform(24.0))
             .content(
                 StackPanel::new().spacing(12.0).children((
+                    #[cfg(feature = "winui2")]
+                    muxc::InfoBar::new()
+                        .title(format!("WinUI 2 · {:?}", start::resources()))
+                        .message("Each window creates its own NumberBox.")
+                        .is_closable(false)
+                        .is_open(true),
                     Button::new()
                         .on_click(context.forward())
                         .content("Open counter window"),
@@ -91,5 +117,5 @@ impl Component for SecondaryWindowSample {
 }
 
 fn main() {
-    App::run_component::<SecondaryWindowSample>(()).unwrap();
+    start::run::<SecondaryWindowSample>();
 }

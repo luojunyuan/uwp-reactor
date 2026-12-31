@@ -1,0 +1,67 @@
+Windows::Foundation::{EventHandler, TypedEventHandler}
+Windows::UI::Xaml::{ExceptionRoutedEventHandler, RoutedEventHandler}
+Windows::UI::Xaml::Input::{DoubleTappedEventHandler, KeyEventHandler, PointerEventHandler}
+Windows::UI::Xaml::Controls::SelectionChangedEventHandler
+Windows::UI::Xaml::Controls::Page::CreateInstance
+Windows::UI::Xaml::Controls::IUserControl::put_Content
+Windows::UI::Xaml::Markup::IXamlMetadataProvider
+Windows::UI::Xaml::IApplication::get_Resources
+Windows::UI::Xaml::IFrameworkElement2::get_RequestedTheme
+Windows::UI::Xaml::ResourceDictionary::CreateInstance
+Windows::UI::Xaml::IResourceDictionary::{get_MergedDictionaries, get_ThemeDictionaries}
+Microsoft::UI::Xaml::XamlTypeInfo::XamlControlsXamlMetaDataProvider::CreateInstance
+Microsoft::UI::Xaml::Controls::XamlControlsResources::CreateInstance
+Microsoft::UI::Xaml::Controls::IXamlControlsResources3::{get_ControlsResourcesVersion, put_ControlsResourcesVersion}
+Microsoft::UI::Xaml::Controls::ControlsResourcesVersion::{Version1, Version2}
+
+Microsoft::UI::Xaml::Controls::NavigationView::{CreateInstance, PaneDisplayModeProperty, IsPaneToggleButtonVisibleProperty, IsBackButtonVisibleProperty, IsBackEnabledProperty, IsPaneVisibleProperty, IsSettingsVisibleProperty, AlwaysShowHeaderProperty, PaneTitleProperty, OpenPaneLengthProperty, IsPaneOpenProperty}
+Microsoft::UI::Xaml::Controls::INavigationView::{get_IsPaneOpen, get_MenuItems, get_FooterMenuItems, get_SelectedItem, put_SelectedItem, put_Header, put_PaneFooter, SelectionChanged, DisplayModeChanged}
+Microsoft::UI::Xaml::Controls::INavigationView2::{put_PaneCustomContent, put_PaneHeader}
+Microsoft::UI::Xaml::Controls::INavigationViewDisplayModeChangedEventArgs::get_DisplayMode
+Microsoft::UI::Xaml::Controls::NavigationViewDisplayMode::{Minimal, Compact, Expanded}
+Microsoft::UI::Xaml::Controls::NavigationViewBackButtonVisible
+Microsoft::UI::Xaml::Controls::NavigationViewPaneDisplayMode
+Microsoft::UI::Xaml::Controls::NavigationViewItem::{CreateInstance, SelectsOnInvokedProperty, IsExpandedProperty}
+Microsoft::UI::Xaml::Controls::INavigationViewItem::put_Icon
+Microsoft::UI::Xaml::Controls::INavigationViewItem2::get_MenuItems
+Microsoft::UI::Xaml::Controls::NavigationViewItemBase::IsSelectedProperty
+Microsoft::UI::Xaml::Controls::INavigationViewItemBase2::get_IsSelected
+Microsoft::UI::Xaml::Controls::ProgressRing::{CreateInstance, IsActiveProperty, IsIndeterminateProperty, MinimumProperty, MaximumProperty, ValueProperty}
+
+Microsoft::UI::Xaml::Controls::NumberBox::{CreateInstance, MinimumProperty, MaximumProperty, ValueProperty, SmallChangeProperty, SpinButtonPlacementModeProperty}
+Microsoft::UI::Xaml::Controls::INumberBox::{put_Header, get_Value, ValueChanged}
+Microsoft::UI::Xaml::Controls::INumberBoxValueChangedEventArgs::get_NewValue
+Microsoft::UI::Xaml::Controls::NumberBoxSpinButtonPlacementMode
+Microsoft::UI::Xaml::Controls::InfoBadge::{CreateInstance, ValueProperty}
+Microsoft::UI::Xaml::Controls::InfoBar::{CreateInstance, TitleProperty, MessageProperty, SeverityProperty, IsOpenProperty, IsClosableProperty}
+Microsoft::UI::Xaml::Controls::IInfoBar::{Closed, put_Content}
+Microsoft::UI::Xaml::Controls::IInfoBarClosedEventArgs::get_Reason
+Microsoft::UI::Xaml::Controls::InfoBarCloseReason::Programmatic
+Microsoft::UI::Xaml::Controls::InfoBarSeverity
+Microsoft::UI::Xaml::Controls::Expander::{CreateInstance, IsExpandedProperty}
+Microsoft::UI::Xaml::Controls::IExpander::{put_Header, get_IsExpanded}
+Microsoft::UI::Xaml::Controls::ImageIcon::{CreateInstance, SourceProperty}
+Microsoft::UI::Xaml::Controls::IImageIcon::put_Source
+Microsoft::UI::Xaml::Controls::RadioButtons::{CreateInstance, ItemsSourceProperty, SelectedIndexProperty, MaxColumnsProperty}
+Microsoft::UI::Xaml::Controls::IRadioButtons::{put_Header, get_SelectedIndex, SelectionChanged}
+Microsoft::UI::Xaml::Controls::PipsPager::{CreateInstance, NumberOfPagesProperty, SelectedPageIndexProperty, MaxVisiblePipsProperty}
+Microsoft::UI::Xaml::Controls::IPipsPager::get_SelectedPageIndex
+Microsoft::UI::Xaml::Controls::BackdropMaterial::SetApplyToRootOrPageBackground
+
+Microsoft::UI::Xaml::Controls::BreadcrumbBar::{CreateInstance, ItemsSourceProperty}
+Microsoft::UI::Xaml::Controls::IBreadcrumbBar::ItemClicked
+Microsoft::UI::Xaml::Controls::IBreadcrumbBarItemClickedEventArgs::get_Item
+Microsoft::UI::Xaml::Controls::ItemsRepeater::CreateInstance
+Microsoft::UI::Xaml::Controls::IItemsRepeater::{put_ItemsSource, put_ItemTemplate, put_Layout, ElementPrepared, ElementClearing}
+Microsoft::UI::Xaml::Controls::StackLayout::CreateInstance
+Microsoft::UI::Xaml::Controls::IItemsRepeaterElementPreparedEventArgs::{get_Element, get_Index}
+Microsoft::UI::Xaml::Controls::IItemsRepeaterElementClearingEventArgs::get_Element
+Microsoft::UI::Xaml::Controls::TabView::{CreateInstance, CanReorderTabsProperty, IsAddTabButtonVisibleProperty, SelectedIndexProperty}
+Microsoft::UI::Xaml::Controls::ITabView::{get_TabItems, get_SelectedIndex, SelectionChanged, AddTabButtonClick, TabCloseRequested, TabItemsChanged}
+Microsoft::UI::Xaml::Controls::ITabViewTabCloseRequestedEventArgs::get_Tab
+Microsoft::UI::Xaml::Controls::TabViewItem::{CreateInstance, IsClosableProperty, HeaderProperty}
+Microsoft::UI::Xaml::Controls::TeachingTip::{CreateInstance, TitleProperty, SubtitleProperty, IsOpenProperty, IsLightDismissEnabledProperty, PreferredPlacementProperty, ActionButtonContentProperty, CloseButtonContentProperty}
+Microsoft::UI::Xaml::Controls::ITeachingTip::{get_IsOpen, ActionButtonClick, Closed}
+Microsoft::UI::Xaml::Controls::ITeachingTipClosedEventArgs::get_Reason
+Microsoft::UI::Xaml::Controls::TeachingTipCloseReason::Programmatic
+Microsoft::UI::Xaml::Controls::TeachingTipPlacementMode

@@ -1,5 +1,23 @@
 use super::*;
 
+#[cfg(feature = "winui2")]
+#[test]
+fn winui_control_properties_have_native_writers() {
+    for &kind in crate::muxc::Kind::ALL {
+        for property in kind.properties() {
+            // Resources and the navigation icon use dedicated writers.
+            if !matches!(property.id, PropertyId::Icon | PropertyId::Resources) {
+                assert!(
+                    GeneratedHandle::dependency_property(ObjectType::Muxc(kind), property.id)
+                        .is_some(),
+                    "{kind:?}.{:?}",
+                    property.id
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn image_cache_keeps_decoded_bytes_while_the_app_holds_them() {
     let created = Cell::new(0);

@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[path = "../../start.rs"]
+mod start;
+
 mod controls;
 mod pages;
 mod registry;
@@ -7,5 +10,5 @@ mod router;
 mod shell;
 
 fn main() {
-    uwp_reactor::App::run_component::<shell::Gallery>(()).unwrap();
+    start::run::<shell::Gallery>();
 }

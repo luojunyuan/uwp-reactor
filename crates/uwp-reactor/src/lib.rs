@@ -37,6 +37,8 @@ pub use declaration::*;
 use generated::*;
 use ir::*;
 pub use native::App;
+#[cfg(feature = "winui2")]
+pub use native::AppOptions;
 use native::*;
 use reconcile::*;
 pub use reference::*;

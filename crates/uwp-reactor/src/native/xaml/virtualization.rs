@@ -1,9 +1,15 @@
 use super::*;
 
-/// UWP owns and reuses the ListViewItem. Give each binding a distinct token so
+#[cfg(feature = "winui2")]
+#[path = "../muxc/repeater.rs"]
+mod repeater;
+
+/// XAML owns and reuses the outer container. Give each binding a distinct token so
 /// deferred cleanup cannot detach a row already reused for a different key.
 pub(super) struct NativeVirtualItems {
     _changed: windows_core::EventRevoker,
+    #[cfg(feature = "winui2")]
+    _clearing: Option<windows_core::EventRevoker>,
     source: ComObject<NativeVirtualSource>,
     source_revision: Rc<Cell<u64>>,
     pub(super) shells: Rc<RealizedShells>,
@@ -40,16 +46,9 @@ impl NativeVirtualItems {
                     let container = args.ItemContainer().unwrap();
                     let content = container.cast::<native::IContentControl>().unwrap();
                     let id = com_identity(&container).unwrap();
-                    let old = shells.attached.borrow_mut().remove(&id);
-                    if let Some(old) = old
-                        && let Some(token) = shells.recycle(&old).unwrap()
-                    {
-                        queue.queue_realization(RealizationRequest::Recycle {
-                            collection,
-                            container: token,
-                            source_revision: revision.get(),
-                        });
-                    }
+                    shells
+                        .detach(id, &queue, collection, revision.get())
+                        .unwrap();
                     if args.InRecycleQueue().unwrap() {
                         content.SetContent(None::<&IInspectable>).unwrap();
                         return;
@@ -64,9 +63,7 @@ impl NativeVirtualItems {
                     let Some(index) = source.position(token) else {
                         return;
                     };
-                    let (container, element) = shells.take().unwrap();
-                    content.SetContent(&element).unwrap();
-                    shells.attached.borrow_mut().insert(id, element);
+                    let container = shells.attach(id, &content).unwrap();
                     args.SetHandled(true).unwrap();
                     queue.queue_realization(RealizationRequest::RealizeKey {
                         collection,
@@ -81,6 +78,8 @@ impl NativeVirtualItems {
         items.SetItemsSource(&interface)?;
         Ok(Self {
             _changed: changed,
+            #[cfg(feature = "winui2")]
+            _clearing: None,
             source,
             source_revision,
             shells,
@@ -600,6 +599,37 @@ impl ShellPool<RealizedShell> {
 }
 
 impl RealizedShells {
+    fn attach(
+        &self,
+        id: usize,
+        content: &native::IContentControl,
+    ) -> windows_core::Result<RealizedContainer> {
+        let (container, element) = self.take()?;
+        content.SetContent(&element)?;
+        self.attached.borrow_mut().insert(id, element);
+        Ok(container)
+    }
+
+    fn detach(
+        &self,
+        id: usize,
+        queue: &Rc<NativeEventQueue>,
+        collection: ObjectId,
+        source_revision: u64,
+    ) -> windows_core::Result<()> {
+        let old = self.attached.borrow_mut().remove(&id);
+        if let Some(old) = old
+            && let Some(container) = self.recycle(&old)?
+        {
+            queue.queue_realization(RealizationRequest::Recycle {
+                collection,
+                container,
+                source_revision,
+            });
+        }
+        Ok(())
+    }
+
     fn take(&self) -> Result<(RealizedContainer, native::UIElement), windows_core::Error> {
         let (container, shell) = self.pool.borrow_mut().take(RealizedShell::new)?;
         Ok((container, shell.control.cast()?))

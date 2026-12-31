@@ -369,6 +369,12 @@ impl WinUiAdapter {
         self.release_image(object);
         let image = self.shared_image(source)?;
         let callback = match self.handles.get(&object) {
+            #[cfg(feature = "winui2")]
+            Some(Handle::Generated(GeneratedHandle::Muxc(control))) => {
+                control.set_image(&image.value)?;
+                image.attach(&control.element.cast()?)?;
+                None
+            }
             Some(Handle::Generated(GeneratedHandle::Image(control))) => {
                 control.value.SetSource(&image.value)?;
                 image.attach(&control.value.cast()?)?;

@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[path = "../../start.rs"]
+mod start;
+
 use std::time::Duration;
 
 use uwp_reactor::*;
@@ -69,5 +72,5 @@ impl Component for AsyncStateSample {
 }
 
 fn main() {
-    App::run_component::<AsyncStateSample>(()).unwrap();
+    start::run::<AsyncStateSample>();
 }

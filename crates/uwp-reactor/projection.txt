@@ -5,6 +5,9 @@ Windows::UI::Core::CoreDispatcherPriority
 Windows::UI::Core::DispatchedHandler
 Windows::UI::Xaml::IApplicationFactory::CreateInstance
 Windows::UI::Xaml::IApplicationOverrides::{}
+Windows::ApplicationModel::Activation::IActivatedEventArgs::get_Kind
+Windows::ApplicationModel::Activation::ActivationKind::Protocol
+Windows::ApplicationModel::Activation::IPrelaunchActivatedEventArgs::get_PrelaunchActivated
 Windows::UI::Xaml::Window::Current
 Windows::ApplicationModel::Core::CoreApplication::CreateNewViewFromMainView
 Windows::ApplicationModel::Core::ICoreApplicationView2::get_Dispatcher

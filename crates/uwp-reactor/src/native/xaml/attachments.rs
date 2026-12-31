@@ -128,38 +128,7 @@ impl WinUiAdapter {
             flyout.SetContent(content_element.as_ref().unwrap())?;
             flyout
                 .cast::<native::IFlyoutBase>()?
-                .SetPlacement(match placement {
-                    FlyoutPlacement::Top => native::FlyoutPlacementMode::Top,
-                    FlyoutPlacement::Bottom => native::FlyoutPlacementMode::Bottom,
-                    FlyoutPlacement::Left => native::FlyoutPlacementMode::Left,
-                    FlyoutPlacement::Right => native::FlyoutPlacementMode::Right,
-                    FlyoutPlacement::Full => native::FlyoutPlacementMode::Full,
-                    FlyoutPlacement::TopEdgeAlignedLeft => {
-                        native::FlyoutPlacementMode::TopEdgeAlignedLeft
-                    }
-                    FlyoutPlacement::TopEdgeAlignedRight => {
-                        native::FlyoutPlacementMode::TopEdgeAlignedRight
-                    }
-                    FlyoutPlacement::BottomEdgeAlignedLeft => {
-                        native::FlyoutPlacementMode::BottomEdgeAlignedLeft
-                    }
-                    FlyoutPlacement::BottomEdgeAlignedRight => {
-                        native::FlyoutPlacementMode::BottomEdgeAlignedRight
-                    }
-                    FlyoutPlacement::LeftEdgeAlignedTop => {
-                        native::FlyoutPlacementMode::LeftEdgeAlignedTop
-                    }
-                    FlyoutPlacement::LeftEdgeAlignedBottom => {
-                        native::FlyoutPlacementMode::LeftEdgeAlignedBottom
-                    }
-                    FlyoutPlacement::RightEdgeAlignedTop => {
-                        native::FlyoutPlacementMode::RightEdgeAlignedTop
-                    }
-                    FlyoutPlacement::RightEdgeAlignedBottom => {
-                        native::FlyoutPlacementMode::RightEdgeAlignedBottom
-                    }
-                    FlyoutPlacement::Auto => native::FlyoutPlacementMode::Auto,
-                })?;
+                .SetPlacement(native_placement(placement))?;
             if let Some((_, previous, _)) =
                 self.flyouts.insert(target, (flyout, content, placement))
             {
@@ -168,6 +137,7 @@ impl WinUiAdapter {
             self.flyout_owners.insert(content, target);
         } else {
             if let Some((flyout, previous, _)) = self.flyouts.remove(&target) {
+                flyout.cast::<native::IFlyoutBase>()?.Hide()?;
                 flyout.SetContent(None::<&native::UIElement>)?;
                 self.flyout_owners.remove(&previous);
             }
@@ -264,6 +234,11 @@ impl WinUiAdapter {
             None
         } else {
             let flyout = native::MenuFlyout::new()?;
+            if let Some(placement) = menu.placement {
+                flyout
+                    .cast::<native::IFlyoutBase>()?
+                    .SetPlacement(native_placement(placement))?;
+            }
             build_menu_items(
                 &menu.items,
                 &flyout.Items()?,
@@ -400,6 +375,33 @@ impl WinUiAdapter {
     }
 }
 
+fn native_placement(placement: FlyoutPlacement) -> native::FlyoutPlacementMode {
+    match placement {
+        FlyoutPlacement::Top => native::FlyoutPlacementMode::Top,
+        FlyoutPlacement::Bottom => native::FlyoutPlacementMode::Bottom,
+        FlyoutPlacement::Left => native::FlyoutPlacementMode::Left,
+        FlyoutPlacement::Right => native::FlyoutPlacementMode::Right,
+        FlyoutPlacement::Full => native::FlyoutPlacementMode::Full,
+        FlyoutPlacement::TopEdgeAlignedLeft => native::FlyoutPlacementMode::TopEdgeAlignedLeft,
+        FlyoutPlacement::TopEdgeAlignedRight => native::FlyoutPlacementMode::TopEdgeAlignedRight,
+        FlyoutPlacement::BottomEdgeAlignedLeft => {
+            native::FlyoutPlacementMode::BottomEdgeAlignedLeft
+        }
+        FlyoutPlacement::BottomEdgeAlignedRight => {
+            native::FlyoutPlacementMode::BottomEdgeAlignedRight
+        }
+        FlyoutPlacement::LeftEdgeAlignedTop => native::FlyoutPlacementMode::LeftEdgeAlignedTop,
+        FlyoutPlacement::LeftEdgeAlignedBottom => {
+            native::FlyoutPlacementMode::LeftEdgeAlignedBottom
+        }
+        FlyoutPlacement::RightEdgeAlignedTop => native::FlyoutPlacementMode::RightEdgeAlignedTop,
+        FlyoutPlacement::RightEdgeAlignedBottom => {
+            native::FlyoutPlacementMode::RightEdgeAlignedBottom
+        }
+        FlyoutPlacement::Auto => native::FlyoutPlacementMode::Auto,
+    }
+}
+
 fn build_menu_items(
     items: &[MenuItem],
     output: &IVector<native::MenuFlyoutItemBase>,
@@ -413,10 +415,15 @@ fn build_menu_items(
             MenuItem::Item {
                 key,
                 label,
+                icon,
                 enabled,
             } => {
                 let item = native::MenuFlyoutItem::new()?;
                 item.SetText(label)?;
+                if let Some(icon) = icon {
+                    item.cast::<native::IMenuFlyoutItem2>()?
+                        .SetIcon(&icon_element(icon)?)?;
+                }
                 item.cast::<native::IControl>()?.SetIsEnabled(*enabled)?;
                 let clicked_key = key.clone();
                 let clicked_queue = Rc::clone(event_queue);

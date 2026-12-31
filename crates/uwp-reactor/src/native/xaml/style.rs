@@ -19,10 +19,8 @@ impl WinUiAdapter {
         object: ObjectId,
         resources: &ResourceOverrides,
     ) -> Result<(), WinUiError> {
-        let dictionary = self
-            .ui_element(object)?
-            .cast::<native::IFrameworkElement>()?
-            .Resources()?;
+        let element = self.ui_element(object)?;
+        let dictionary = element.cast::<native::IFrameworkElement>()?.Resources()?;
         let map = dictionary.cast::<IMap<IInspectable, IInspectable>>()?;
         let desired = resources
             .values()
@@ -65,6 +63,24 @@ impl WinUiAdapter {
             self.resource_override_keys.remove(&object);
         } else {
             self.resource_override_keys.insert(object, desired);
+        }
+        #[cfg(feature = "winui2")]
+        if matches!(self.kind(object)?, ObjectType::Muxc(_))
+            && element.cast::<native::IFrameworkElement7>()?.IsLoaded()?
+        {
+            // A live template caches ThemeResource lookups even after the local
+            // dictionary changes. Re-evaluate this subtree, preserving its theme.
+            let theme = element.cast::<native::IFrameworkElement2>()?;
+            let requested = theme.RequestedTheme()?;
+            let actual = element
+                .cast::<native::IFrameworkElement6>()?
+                .ActualTheme()?;
+            theme.SetRequestedTheme(if actual == native::ElementTheme::Dark {
+                native::ElementTheme::Light
+            } else {
+                native::ElementTheme::Dark
+            })?;
+            theme.SetRequestedTheme(requested)?;
         }
         Ok(())
     }
@@ -129,17 +145,16 @@ impl WinUiAdapter {
         } else {
             let (target, properties) =
                 theme_style_info(kind).ok_or(WinUiError::InvalidObject(object))?;
-            let based_on = state
-                .base
-                .and_then(button_style_resource)
+            let base_resource = button_style_resource(state.base)?;
+            let based_on = base_resource
                 .map(|resource| format!(" BasedOn='{{StaticResource {resource}}}'"))
                 .unwrap_or_default();
             let mut xaml = format!(
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' \
                  TargetType='{target}'{based_on}>"
             );
-            // UWP's default dictionary has no SubtleButtonStyle.
-            if state.base == Some(ButtonStyle::Subtle) {
+            // The system dictionary and some WinUI versions have no subtle style.
+            if state.base == Some(ButtonStyle::Subtle) && base_resource.is_none() {
                 for (property, name) in [
                     (PropertyId::Background, "Background"),
                     (PropertyId::BorderBrush, "BorderBrush"),
@@ -153,7 +168,7 @@ impl WinUiAdapter {
                 if let Some(brush) = state.brushes.get(property) {
                     xaml.push_str(&format!(
                         "<Setter Property='{native_name}' Value='{{ThemeResource {}}}'/>",
-                        brush.resource_key()
+                        theme_resource_key(*brush)?
                     ));
                 }
             }
@@ -166,10 +181,49 @@ impl WinUiAdapter {
         Ok(())
     }
 }
-fn button_style_resource(style: ButtonStyle) -> Option<&'static str> {
-    match style {
-        ButtonStyle::Default | ButtonStyle::Subtle => None,
-        ButtonStyle::Accent => Some("AccentButtonStyle"),
-        ButtonStyle::TextLink => Some("TextBlockButtonStyle"),
+
+fn button_style_resource(style: Option<ButtonStyle>) -> Result<Option<&'static str>, WinUiError> {
+    Ok(match style {
+        Some(ButtonStyle::Accent) => Some("AccentButtonStyle"),
+        Some(ButtonStyle::TextLink) => Some("TextBlockButtonStyle"),
+        #[cfg(feature = "winui2")]
+        Some(ButtonStyle::Subtle) if has_resource("SubtleButtonStyle")? => {
+            Some("SubtleButtonStyle")
+        }
+        _ => None,
+    })
+}
+
+fn theme_resource_key(brush: ThemeBrush) -> Result<&'static str, WinUiError> {
+    #[cfg(feature = "winui2")]
+    {
+        let key = match brush {
+            ThemeBrush::Accent => "AccentFillColorDefaultBrush",
+            ThemeBrush::AccentText => "AccentTextFillColorPrimaryBrush",
+            ThemeBrush::PrimaryText => "TextFillColorPrimaryBrush",
+            ThemeBrush::SecondaryText => "TextFillColorSecondaryBrush",
+            ThemeBrush::SolidBackground => "SolidBackgroundFillColorBaseBrush",
+            ThemeBrush::CardBackground => "CardBackgroundFillColorDefaultBrush",
+            ThemeBrush::CardStroke => "CardStrokeColorDefaultBrush",
+            ThemeBrush::SystemCritical => "SystemFillColorCriticalBrush",
+            ThemeBrush::SystemCriticalBackground => "SystemFillColorCriticalBackgroundBrush",
+        };
+        if has_resource(key)? {
+            return Ok(key);
+        }
     }
+    Ok(brush.resource_key())
+}
+
+// Check availability once when creating the style. Keep the ThemeResource
+// expression so the brush is re-evaluated after a light/dark theme change.
+#[cfg(feature = "winui2")]
+fn has_resource(name: &str) -> Result<bool, WinUiError> {
+    if crate::native::muxc::current_resources() == crate::muxc::ControlsResourcesVersion::System {
+        return Ok(false);
+    }
+    let resources = native::Application::Current()?.Resources()?;
+    Ok(resources
+        .cast::<IMap<IInspectable, IInspectable>>()?
+        .HasKey(&windows_reference::IReference::from(name))?)
 }

@@ -1,3 +1,4 @@
 /target
+/.packages/
 /islands-reactor/
 /reference/windows-rs/

@@ -5,5 +5,8 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+winui2 = ["uwp-reactor/winui2"]
+
 [dependencies]
 uwp-reactor.workspace = true

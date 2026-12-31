@@ -19,6 +19,8 @@ pub(super) struct NativeWindowState {
     window: native::Window,
     root_element: native::FrameworkElement,
     surface: native::Border,
+    #[cfg(feature = "winui2")]
+    backdrop_page: RefCell<Option<native::Page>>,
     closed: Cell<bool>,
 }
 
@@ -59,6 +61,25 @@ impl NativeWindow {
     }
 
     fn apply_visuals(&mut self, visuals: &WindowVisuals, initial: bool) -> Result<(), WinUiError> {
+        #[cfg(feature = "winui2")]
+        if self.visuals.backdrop_material != visuals.backdrop_material {
+            use native::Microsoft::UI::Xaml::Controls::BackdropMaterial;
+            // The attached property requires a Control. Only insert a Page
+            // when requested, then keep the subtree mounted on theme changes.
+            let mut host = self.state.backdrop_page.borrow_mut();
+            if host.is_none() {
+                let page = native::Page::new()?;
+                let content = page.cast::<native::IUserControl>()?;
+                self.state.surface.SetChild(None::<&native::UIElement>)?;
+                content.SetContent(&self.state.root_element.cast::<native::UIElement>()?)?;
+                self.state.surface.SetChild(&page)?;
+                *host = Some(page);
+            }
+            BackdropMaterial::SetApplyToRootOrPageBackground(
+                &host.as_ref().unwrap().cast::<native::Control>()?,
+                visuals.backdrop_material,
+            )?;
+        }
         self.state
             .surface
             .cast::<native::FrameworkElement>()?
@@ -199,6 +220,8 @@ impl WinUiAdapter {
             window,
             root_element: root.cast()?,
             surface,
+            #[cfg(feature = "winui2")]
+            backdrop_page: RefCell::new(None),
             closed: Cell::new(false),
         });
         windows.push(Rc::downgrade(&state));
@@ -217,6 +240,8 @@ impl WinUiAdapter {
         }
         handle.apply_visuals(
             &WindowVisuals {
+                #[cfg(feature = "winui2")]
+                backdrop_material: false,
                 client_size: policy.client_size,
                 constraints: policy
                     .minimum_client_size

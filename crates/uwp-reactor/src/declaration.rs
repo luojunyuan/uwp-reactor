@@ -208,6 +208,7 @@ pub enum ThemeBrush {
     Accent,
     AccentText,
     PrimaryText,
+    SecondaryText,
     SolidBackground,
     CardBackground,
     CardStroke,
@@ -221,6 +222,7 @@ impl ThemeBrush {
             Self::Accent => "SystemControlBackgroundAccentBrush",
             Self::AccentText => "SystemControlForegroundAccentBrush",
             Self::PrimaryText => "SystemControlForegroundBaseHighBrush",
+            Self::SecondaryText => "SystemControlForegroundBaseMediumBrush",
             Self::SolidBackground => "ApplicationPageBackgroundThemeBrush",
             Self::CardBackground => "SystemControlPageBackgroundChromeLowBrush",
             Self::CardStroke => "SystemControlForegroundBaseLowBrush",
@@ -733,6 +735,7 @@ pub enum MenuItem {
     Item {
         key: Key,
         label: Rc<str>,
+        icon: Option<Icon>,
         enabled: bool,
     },
     Separator {
@@ -750,6 +753,20 @@ impl MenuItem {
         Self::Item {
             key: key.into(),
             label: label.into(),
+            icon: None,
+            enabled: true,
+        }
+    }
+
+    pub fn item_with_icon(
+        key: impl Into<Key>,
+        label: impl Into<Rc<str>>,
+        icon: impl Into<Icon>,
+    ) -> Self {
+        Self::Item {
+            key: key.into(),
+            label: label.into(),
+            icon: Some(icon.into()),
             enabled: true,
         }
     }
@@ -758,6 +775,7 @@ impl MenuItem {
         Self::Item {
             key: key.into(),
             label: label.into(),
+            icon: None,
             enabled: false,
         }
     }
@@ -783,11 +801,12 @@ impl MenuItem {
 pub struct Menu {
     pub(crate) items: Rc<Vec<MenuItem>>,
     pub(crate) on_click: Callback<Key>,
+    pub(crate) placement: Option<FlyoutPlacement>,
 }
 
 impl Menu {
     pub(crate) fn same_content(&self, other: &Self) -> bool {
-        self.items == other.items
+        self.items == other.items && self.placement == other.placement
     }
 
     pub fn new(
@@ -797,7 +816,14 @@ impl Menu {
         Self {
             items: Rc::new(items.into_iter().collect()),
             on_click: on_click.into_payload_callback(),
+            placement: None,
         }
+    }
+
+    /// Sets placement for popup menus. MenuBarItem controls their own placement.
+    pub fn placement(mut self, placement: FlyoutPlacement) -> Self {
+        self.placement = Some(placement);
+        self
     }
 }
 
@@ -1503,7 +1529,10 @@ pub(crate) enum EventValue {
     NavigationViewDisplayMode(Callback<NavigationViewDisplayMode>),
     PointerEventInfo(PointerCallback),
     KeyEventInfo(RoutedCallback<KeyEventInfo>),
-    #[expect(dead_code, reason = "retained for keyed event routing")]
+    #[cfg_attr(
+        not(feature = "winui2"),
+        expect(dead_code, reason = "retained for keyed event routing")
+    )]
     Key(Callback<Key>),
     Keys(Callback<Vec<Key>>),
     Selection(Callback<Option<Rc<str>>>),
@@ -2500,9 +2529,15 @@ macro_rules! visual_methods {
 pub(crate) mod generated_declarations {
     use super::*;
     include!("generated_declarations.rs");
+    #[cfg(feature = "winui2")]
+    pub(super) use attached_methods as winui_attached_methods;
 }
 
 pub use generated_declarations::*;
+
+#[cfg(feature = "winui2")]
+#[path = "muxc/mod.rs"]
+pub mod muxc;
 
 impl From<&str> for View {
     fn from(value: &str) -> Self {

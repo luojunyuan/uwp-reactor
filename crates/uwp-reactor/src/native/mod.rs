@@ -14,6 +14,36 @@ use windows_core::{HRESULT, HSTRING, IInspectable, Interface, Ref, implement_dec
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "/windows_ui_xaml.rs"));
 
+    // Preserve the system adapter's flat imports when the shared projection
+    // also contains identically named Microsoft.UI.Xaml controls.
+    #[cfg(feature = "winui2")]
+    pub(super) use Windows::{
+        ApplicationModel::{Activation::*, Core::*, DataTransfer::*},
+        Foundation::{Numerics::*, *},
+        Storage::Streams::*,
+        System::*,
+        UI::{
+            Composition::*,
+            Core::*,
+            Text::*,
+            ViewManagement::*,
+            Xaml::{
+                Automation::{Peers::*, Provider::*, *},
+                Controls::{Primitives::*, *},
+                Documents::*,
+                Hosting::*,
+                Input::*,
+                Interop::*,
+                Markup::*,
+                Media::{Animation::*, Imaging::*, *},
+                Shapes::*,
+                *,
+            },
+            *,
+        },
+        Win32::*,
+    };
+
     impl CoreDispatcher {
         pub(crate) fn current() -> windows_core::Result<Self> {
             CoreWindow::GetForCurrentThread()?.Dispatcher()
@@ -36,6 +66,8 @@ mod bindings {
 mod app;
 mod app_shim;
 mod local;
+#[cfg(feature = "winui2")]
+mod muxc;
 mod xaml;
 
 pub use app::*;
