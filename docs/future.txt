@@ -1,0 +1,2 @@
+SvelteKit + mdsvex + adapter-static
+Cloudflare Pages 项目名.pages.dev
