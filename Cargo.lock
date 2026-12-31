@@ -3,13 +3,6 @@
 version = 4
 
 [[package]]
-name = "demo-gallery"
-version = "0.1.0"
-dependencies = [
- "uwp-reactor",
-]
-
-[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -52,28 +45,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "uwp-component-input"
-version = "0.1.0"
-dependencies = [
- "uwp-reactor",
-]
-
-[[package]]
-name = "uwp-context"
-version = "0.1.0"
-dependencies = [
- "uwp-reactor",
-]
-
-[[package]]
-name = "uwp-controlled"
-version = "0.1.0"
-dependencies = [
- "uwp-reactor",
-]
-
-[[package]]
 name = "uwp-counter"
+version = "0.1.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
+name = "uwp-gallery"
 version = "0.1.0"
 dependencies = [
  "uwp-reactor",
@@ -91,7 +70,22 @@ dependencies = [
  "windows-numerics",
  "windows-rdl",
  "windows-reference",
+ "windows-threading",
  "windows-time",
+]
+
+[[package]]
+name = "uwp-secondary-window"
+version = "0.1.0"
+dependencies = [
+ "uwp-reactor",
+]
+
+[[package]]
+name = "uwp-virtual"
+version = "0.1.0"
+dependencies = [
+ "uwp-reactor",
 ]
 
 [[package]]

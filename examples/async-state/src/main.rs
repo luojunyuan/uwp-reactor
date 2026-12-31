@@ -1,10 +1,8 @@
-#![cfg_attr(windows, windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
 use std::time::Duration;
 
-use uwp_reactor::{
-    App, Button, Component, ComponentContext, StackPanel, TextBlock, View, ViewContext,
-};
+use uwp_reactor::*;
 
 #[derive(Clone)]
 enum Message {
@@ -12,16 +10,16 @@ enum Message {
     Completed(i32),
 }
 
-struct AsyncState {
+struct AsyncStateSample {
     busy: bool,
     count: i32,
 }
 
-impl Component for AsyncState {
-    type Input = ();
+impl Component for AsyncStateSample {
     type Message = Message;
+    type Input = ();
 
-    fn create(_: &(), _: &ComponentContext<Self>) -> Self {
+    fn create(_input: &Self::Input, _context: &ComponentContext<Self>) -> Self {
         Self {
             busy: false,
             count: 0,
@@ -33,7 +31,7 @@ impl Component for AsyncState {
             Message::Bump if !self.busy => {
                 self.busy = true;
                 let count = self.count + 1;
-                context.spawn_background(move || {
+                _ = context.spawn_background(move |_| {
                     std::thread::sleep(Duration::from_millis(500));
                     Message::Completed(count)
                 });
@@ -46,31 +44,30 @@ impl Component for AsyncState {
         }
     }
 
-    fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
+    fn view(&self, _input: &Self::Input, context: &mut ViewContext<Self>) -> View {
+        context.window_title("AsyncState");
         StackPanel::new()
             .spacing(8.0)
-            .children(vec![
-                View::from(
-                    TextBlock::new()
-                        .text(format!("Count: {}", self.count))
-                        .font_size(24.0),
-                ),
-                View::from(TextBlock::new().text(if self.busy {
-                    "working off the UI thread"
-                } else {
-                    "idle"
-                })),
-                View::from(
-                    Button::new()
-                        .content("Bump")
-                        .is_enabled(!self.busy)
-                        .on_click(context.message(Message::Bump)),
-                ),
-            ])
+            .children((
+                TextBlock::new()
+                    .text(format!("count = {}", self.count))
+                    .font_size(24.0),
+                TextBlock::new()
+                    .text(if self.busy {
+                        "working off the UI thread..."
+                    } else {
+                        "idle"
+                    })
+                    .font_size(12.0),
+                Button::new()
+                    .is_enabled(!self.busy)
+                    .on_click(context.message(Message::Bump))
+                    .content("Bump (off-thread)"),
+            ))
             .into()
     }
 }
 
 fn main() {
-    App::run_component::<AsyncState>(()).expect("failed to start UWP async-state sample");
+    App::run_component::<AsyncStateSample>(()).unwrap();
 }

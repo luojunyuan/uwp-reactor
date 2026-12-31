@@ -1,59 +1,47 @@
-mod app;
+//! Declarative components for Windows.UI.Xaml applications.
+
+pub use windows_core::Error;
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+mod application;
 mod component;
-pub mod controls;
-pub mod declaration;
+mod declaration;
+mod generated;
 mod ir;
-pub mod native;
+mod native;
 mod reconcile;
-pub mod window;
-
-#[allow(
-    non_snake_case,
-    non_upper_case_globals,
-    non_camel_case_types,
-    dead_code,
-    clippy::upper_case_acronyms,
-    clippy::useless_transmute,
-    clippy::missing_transmute_annotations,
-    clippy::missing_safety_doc,
-    clippy::too_many_arguments
-)]
-pub mod projection {
-    include!(concat!(env!("OUT_DIR"), "/windows_ui_xaml.rs"));
+mod reference;
+mod sealed {
+    pub trait PayloadCallback<T> {}
+    pub trait Sealed {}
+    pub trait UnitCallback {}
 }
+mod window;
 
-pub mod application {
-    pub use crate::component::{
-        CancellationToken, Component, ComponentContext, ComponentSender, ComponentTask, Context,
-        EffectKey, TaskGroup, ViewContext, provide,
-    };
-}
+use std::any::*;
+use std::cell::*;
+use std::collections::*;
+use std::fmt;
+use std::marker::PhantomData;
+use std::mem::size_of;
+use std::path::Path;
+use std::rc::{Weak, *};
+use std::sync::atomic::*;
+use std::sync::{Weak as SyncWeak, *};
+use std::time::*;
 
-pub mod xaml {
-    pub use crate::projection::*;
-}
+pub use application::*;
+pub(crate) use sealed::Sealed;
 
-pub mod prelude {
-    pub use crate::application::{
-        CancellationToken, Component, ComponentContext, ComponentSender, ComponentTask, Context,
-        EffectKey, TaskGroup, ViewContext, provide,
-    };
-    pub use crate::controls::{
-        Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
-        ToggleSwitch,
-    };
-    pub use crate::declaration::{IntoViews, Key, KeyedView, View, keyed};
-    pub use crate::{App, ComponentNode, Error, Result, component};
-}
+pub use component::*;
+pub use declaration::*;
+use generated::*;
+use ir::*;
+pub use native::App;
+use native::*;
+use reconcile::*;
+pub use reference::*;
+pub use window::*;
+pub use windows_time::{DateTime, TimeSpan};
 
-pub use app::App;
-pub use component::{
-    Callback, CancellationToken, Component, ComponentContext, ComponentNode, ComponentSender,
-    ComponentTask, Context, EffectKey, TaskGroup, ViewContext, component, provide,
-};
-pub use controls::{
-    Button, CheckBox, Orientation, ProgressBar, Slider, StackPanel, TextBlock, TextBox,
-    ToggleSwitch,
-};
-pub use declaration::{IntoViews, Key, KeyedView, View, keyed};
-pub use windows_core::{Error, Result};
+#[cfg(test)]
+mod tests;

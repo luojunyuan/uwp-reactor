@@ -1,0 +1,13 @@
+Windows::UI::Xaml::Application::Start
+Windows::UI::Xaml::ApplicationInitializationCallback
+Windows::UI::Core::CoreDispatcher::RunAsync
+Windows::UI::Core::CoreDispatcherPriority
+Windows::UI::Core::DispatchedHandler
+Windows::UI::Xaml::IApplicationFactory::CreateInstance
+Windows::UI::Xaml::IApplicationOverrides::{}
+Windows::UI::Xaml::Window::Current
+Windows::ApplicationModel::Core::CoreApplication::CreateNewViewFromMainView
+Windows::ApplicationModel::Core::ICoreApplicationView2::get_Dispatcher
+Windows::UI::ViewManagement::IApplicationView::{get_Id, add_Consolidated, remove_Consolidated}
+Windows::UI::ViewManagement::ApplicationViewSwitcher::TryShowAsStandaloneAsync
+Windows::UI::Xaml::IWindow::Close

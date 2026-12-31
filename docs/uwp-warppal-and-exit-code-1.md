@@ -1,5 +1,7 @@
 # UWP 启动时的 WarpPal 日志与关窗退出码 1
 
+> 本文记录旧版 `demo-gallery` 的实验环境、日志和退出码。当前版本的目录、打包命令和启动流程见 [README](../README.md) 与[运行时架构](uwp-reactor-architecture.md)。
+
 2026-12-28 · `uwp-reactor` 提交 `95e627a` · Windows 11 x64 · `demo-gallery`
 
 **本次复现中，Gallery 正常显示首页，用户点击 × 后 Windows 记录了用户关闭。没有发现应用崩溃的证据。**

@@ -1,0 +1,463 @@
+Windows::ApplicationModel::DataTransfer::DataPackageOperation::{Copy,Link,Move,None}
+Windows::ApplicationModel::DataTransfer::IDataPackageView::{Contains,GetStorageItemsAsync,GetTextAsync}
+Windows::Foundation::Numerics::Vector3
+Windows::Foundation::Uri::CreateUri
+Windows::Storage::IStorageItem::{get_Name,get_Path}
+Windows::Storage::Streams::IRandomAccessStream::{}
+Windows::System::{VirtualKey,VirtualKeyModifiers}
+Windows::UI::Text::FontStyle::Italic
+Windows::UI::Xaml::Automation::ExpandCollapseState::{Expanded}
+Windows::UI::Xaml::Automation::Peers::AutomationEvents::{LiveRegionChanged}
+Windows::UI::Xaml::Automation::Peers::AutomationNotificationKind::{ActionAborted, ActionCompleted, ItemAdded, ItemRemoved, Other}
+Windows::UI::Xaml::Automation::Peers::AutomationNotificationProcessing::{All, CurrentThenMostRecent, ImportantAll, ImportantMostRecent, MostRecent}
+Windows::UI::Xaml::Automation::Peers::AutomationPeer::{ListenerExists}
+Windows::UI::Xaml::Automation::Peers::FrameworkElementAutomationPeer::{CreatePeerForElement}
+Windows::UI::Xaml::Automation::Peers::IAutomationPeer7::{RaiseNotificationEvent}
+Windows::UI::Xaml::Automation::Peers::IAutomationPeer::{GetPattern, RaiseAutomationEvent}
+Windows::UI::Xaml::Automation::Peers::PatternInterface::{ExpandCollapse}
+Windows::UI::Xaml::Automation::Provider::IExpandCollapseProvider::{Collapse, get_ExpandCollapseState}
+Windows::UI::Xaml::Controls::AppBarButton::{CreateInstance}
+Windows::UI::Xaml::Controls::AppBarSeparator::{CreateInstance}
+Windows::UI::Xaml::Controls::AutoSuggestBox::{CreateInstance}
+Windows::UI::Xaml::Controls::BitmapIcon::{CreateInstance}
+Windows::UI::Xaml::Controls::Border::{CreateInstance}
+Windows::UI::Xaml::Controls::Button::{CreateInstance}
+Windows::UI::Xaml::Controls::CalendarDatePicker::{CreateInstance}
+Windows::UI::Xaml::Controls::CalendarView::{CreateInstance}
+Windows::UI::Xaml::Controls::Canvas::{CreateInstance}
+Windows::UI::Xaml::Controls::CheckBox::{CreateInstance}
+Windows::UI::Xaml::Controls::ColorPicker::{CreateInstance}
+Windows::UI::Xaml::Controls::ColumnDefinition::{CreateInstance}
+Windows::UI::Xaml::Controls::ColumnDefinitionCollection::{}
+Windows::UI::Xaml::Controls::ComboBox::{CreateInstance}
+Windows::UI::Xaml::Controls::CommandBar::{CreateInstance}
+Windows::UI::Xaml::Controls::CommandBarFlyout::{CreateInstance}
+Windows::UI::Xaml::Controls::ContentControl::{CreateInstance}
+Windows::UI::Xaml::Controls::ContentDialog::{CreateInstance}
+Windows::UI::Xaml::Controls::ContentDialogResult::{None, Primary, Secondary}
+Windows::UI::Xaml::Controls::DatePicker::{CreateInstance}
+Windows::UI::Xaml::Controls::DropDownButton::{CreateInstance}
+Windows::UI::Xaml::Controls::FlipView::{CreateInstance}
+Windows::UI::Xaml::Controls::Flyout::{CreateInstance}
+Windows::UI::Xaml::Controls::FontIcon::{CreateInstance}
+Windows::UI::Xaml::Controls::Grid::{CreateInstance}
+Windows::UI::Xaml::Controls::GridView::{CreateInstance}
+Windows::UI::Xaml::Controls::GridViewItem::{CreateInstance}
+Windows::UI::Xaml::Controls::HyperlinkButton::{CreateInstance}
+Windows::UI::Xaml::Controls::IAppBarButton::{put_Icon, put_Label}
+Windows::UI::Xaml::Controls::IAutoSuggestBox2::{put_QueryIcon}
+Windows::UI::Xaml::Controls::IAutoSuggestBox::{add_SuggestionChosen, add_TextChanged, get_Text, put_Header, put_Text, remove_SuggestionChosen, remove_TextChanged}
+Windows::UI::Xaml::Controls::IAutoSuggestBoxSuggestionChosenEventArgs::{get_SelectedItem}
+Windows::UI::Xaml::Controls::IBitmapIcon2::{put_ShowAsMonochrome}
+Windows::UI::Xaml::Controls::IBitmapIcon::{put_UriSource}
+Windows::UI::Xaml::Controls::IBorder::{put_Child}
+Windows::UI::Xaml::Controls::ICalendarDatePicker::{add_DateChanged, get_Date, put_Header, remove_DateChanged}
+Windows::UI::Xaml::Controls::ICalendarDatePickerDateChangedEventArgs::{get_NewDate}
+Windows::UI::Xaml::Controls::ICalendarView::{add_SelectedDatesChanged, remove_SelectedDatesChanged}
+Windows::UI::Xaml::Controls::IColorChangedEventArgs::{get_NewColor}
+Windows::UI::Xaml::Controls::IColorPicker::{add_ColorChanged, get_Color, remove_ColorChanged}
+Windows::UI::Xaml::Controls::IColumnDefinition::{put_MaxWidth, put_MinWidth, put_Width}
+Windows::UI::Xaml::Controls::IComboBox2::{put_Header}
+Windows::UI::Xaml::Controls::ICommandBar::{get_PrimaryCommands, get_SecondaryCommands}
+Windows::UI::Xaml::Controls::ICommandBarFlyout::{get_PrimaryCommands, get_SecondaryCommands}
+Windows::UI::Xaml::Controls::IContentControl::{put_Content}
+Windows::UI::Xaml::Controls::IContentDialog::{Hide, ShowAsync, add_Closed, remove_Closed}
+Windows::UI::Xaml::Controls::IContentDialogClosedEventArgs::{get_Result}
+Windows::UI::Xaml::Controls::IControl::{put_IsEnabled}
+Windows::UI::Xaml::Controls::IDatePicker3::{add_SelectedDateChanged, remove_SelectedDateChanged}
+Windows::UI::Xaml::Controls::IDatePicker::{put_Header}
+Windows::UI::Xaml::Controls::IDatePickerSelectedValueChangedEventArgs::{get_NewDate}
+Windows::UI::Xaml::Controls::IFlyout::{put_Content}
+Windows::UI::Xaml::Controls::IFontIcon::{put_Glyph}
+Windows::UI::Xaml::Controls::IGrid::{get_ColumnDefinitions, get_RowDefinitions}
+Windows::UI::Xaml::Controls::IImage::{add_ImageFailed, add_ImageOpened, put_Source, remove_ImageFailed, remove_ImageOpened}
+Windows::UI::Xaml::Controls::IItemsControl::{get_Items, put_ItemsSource, put_ItemTemplate}
+Windows::UI::Xaml::Controls::IListViewBase4::{add_DragItemsCompleted, remove_DragItemsCompleted}
+Windows::UI::Xaml::Controls::IMenuBar::{get_Items}
+Windows::UI::Xaml::Controls::IMenuBarItem::{get_Items}
+Windows::UI::Xaml::Controls::IMenuFlyout::{get_Items}
+Windows::UI::Xaml::Controls::IMenuFlyoutItem::{add_Click, put_Text, remove_Click}
+Windows::UI::Xaml::Controls::IMenuFlyoutSubItem::{get_Items, put_Text}
+Windows::UI::Xaml::Controls::INavigationView3::{put_PaneCustomContent, put_PaneHeader}
+Windows::UI::Xaml::Controls::INavigationView::{add_DisplayModeChanged, add_SelectionChanged, get_IsPaneOpen, get_MenuItems, get_SelectedItem, put_Header, put_PaneFooter, put_SelectedItem, remove_DisplayModeChanged, remove_SelectionChanged}
+Windows::UI::Xaml::Controls::INavigationViewDisplayModeChangedEventArgs::{get_DisplayMode}
+Windows::UI::Xaml::Controls::INavigationViewItem::{put_Icon}
+Windows::UI::Xaml::Controls::IPanel::{get_Children}
+Windows::UI::Xaml::Controls::IPasswordBox2::{put_Header}
+Windows::UI::Xaml::Controls::IPasswordBox::{add_PasswordChanged, get_Password, remove_PasswordChanged}
+Windows::UI::Xaml::Controls::IPathIcon::{put_Data}
+Windows::UI::Xaml::Controls::IPivot::{add_SelectionChanged, get_SelectedIndex, remove_SelectionChanged}
+Windows::UI::Xaml::Controls::IRatingControl::{add_ValueChanged, get_Value, remove_ValueChanged}
+Windows::UI::Xaml::Controls::IRichEditBox2::{put_Header}
+Windows::UI::Xaml::Controls::IRichEditBox::{add_TextChanged, get_Document, get_IsReadOnly, put_IsReadOnly, remove_TextChanged}
+Windows::UI::Xaml::Controls::IRichTextBlock::{get_Blocks}
+Windows::UI::Xaml::Controls::IRowDefinition::{put_Height, put_MaxHeight, put_MinHeight}
+Windows::UI::Xaml::Controls::ISlider2::{put_Header}
+Windows::UI::Xaml::Controls::ISplitButton::{add_Click, put_Flyout, remove_Click}
+Windows::UI::Xaml::Controls::ISplitView::{add_PaneClosed, get_IsPaneOpen, put_Content, put_Pane, remove_PaneClosed}
+Windows::UI::Xaml::Controls::ISwapChainPanel::{add_CompositionScaleChanged, get_CompositionScaleX, get_CompositionScaleY, remove_CompositionScaleChanged}
+Windows::UI::Xaml::Controls::ISymbolIcon::{put_Symbol}
+Windows::UI::Xaml::Controls::ITextBox2::{put_Header}
+Windows::UI::Xaml::Controls::ITextBox::{add_TextChanged, get_SelectionLength, get_SelectionStart, get_Text, put_SelectionLength, put_SelectionStart, put_Text, remove_TextChanged}
+Windows::UI::Xaml::Controls::ITimePicker3::{add_SelectedTimeChanged, remove_SelectedTimeChanged}
+Windows::UI::Xaml::Controls::ITimePicker::{put_Header}
+Windows::UI::Xaml::Controls::ITimePickerSelectedValueChangedEventArgs::{get_NewTime}
+Windows::UI::Xaml::Controls::IToggleSwitch::{add_Toggled, get_IsOn, put_Header, put_OffContent, put_OnContent, remove_Toggled}
+Windows::UI::Xaml::Controls::ITreeView2::{put_ItemTemplate}
+Windows::UI::Xaml::Controls::ITreeView::{add_ItemInvoked, get_RootNodes, remove_ItemInvoked}
+Windows::UI::Xaml::Controls::ITreeViewItemInvokedEventArgs::{get_InvokedItem}
+Windows::UI::Xaml::Controls::ITreeViewNode::{get_Children, put_Content, put_IsExpanded}
+Windows::UI::Xaml::Controls::IViewbox::{put_Child}
+Windows::UI::Xaml::Controls::Image::{CreateInstance}
+Windows::UI::Xaml::Controls::ItemCollection::{}
+Windows::UI::Xaml::Controls::ListBox::{CreateInstance}
+Windows::UI::Xaml::Controls::ListBoxItem::{CreateInstance}
+Windows::UI::Xaml::Controls::ListView::{CreateInstance}
+Windows::UI::Xaml::Controls::ListViewItem::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuBar::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuBarItem::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuFlyout::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuFlyoutItem::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuFlyoutSeparator::{CreateInstance}
+Windows::UI::Xaml::Controls::MenuFlyoutSubItem::{CreateInstance}
+Windows::UI::Xaml::Controls::NavigationView::{CreateInstance}
+Windows::UI::Xaml::Controls::NavigationViewItem::{CreateInstance}
+Windows::UI::Xaml::Controls::PasswordBox::{CreateInstance}
+Windows::UI::Xaml::Controls::PathIcon::{CreateInstance}
+Windows::UI::Xaml::Controls::PersonPicture::{CreateInstance}
+Windows::UI::Xaml::Controls::Pivot::{CreateInstance}
+Windows::UI::Xaml::Controls::PivotItem::{CreateInstance}
+Windows::UI::Xaml::Controls::Primitives::IButtonBase::{add_Click, remove_Click}
+Windows::UI::Xaml::Controls::Primitives::IFlyoutBase::{Hide, put_Placement}
+Windows::UI::Xaml::Controls::Primitives::IRangeBase::{add_ValueChanged, get_Value, remove_ValueChanged}
+Windows::UI::Xaml::Controls::Primitives::IRangeBaseValueChangedEventArgs::{get_NewValue}
+Windows::UI::Xaml::Controls::Primitives::ISelector::{add_SelectionChanged, get_SelectedIndex, get_SelectedItem, put_SelectedItem, remove_SelectionChanged}
+Windows::UI::Xaml::Controls::Primitives::ISelectorItem::{get_IsSelected}
+Windows::UI::Xaml::Controls::Primitives::IToggleButton::{add_Checked, add_Unchecked, get_IsChecked, remove_Checked, remove_Unchecked}
+Windows::UI::Xaml::Controls::Primitives::LayoutInformation::{GetAvailableSize}
+Windows::UI::Xaml::Controls::Primitives::PlacementMode::{Bottom, Left, Mouse, Right, Top}
+Windows::UI::Xaml::Controls::Primitives::RepeatButton::{CreateInstance}
+Windows::UI::Xaml::Controls::Primitives::ToggleButton::{CreateInstance}
+Windows::UI::Xaml::Controls::ProgressBar::{CreateInstance}
+Windows::UI::Xaml::Controls::ProgressRing::{CreateInstance}
+Windows::UI::Xaml::Controls::RadioButton::{CreateInstance}
+Windows::UI::Xaml::Controls::RatingControl::{CreateInstance}
+Windows::UI::Xaml::Controls::RelativePanel::{CreateInstance}
+Windows::UI::Xaml::Controls::RichEditBox::{CreateInstance}
+Windows::UI::Xaml::Controls::RichTextBlock::{CreateInstance}
+Windows::UI::Xaml::Controls::RowDefinition::{CreateInstance}
+Windows::UI::Xaml::Controls::RowDefinitionCollection::{}
+Windows::UI::Xaml::Controls::ScrollViewer::{CreateInstance}
+Windows::UI::Xaml::Controls::Slider::{CreateInstance}
+Windows::UI::Xaml::Controls::SplitButton::{CreateInstance}
+Windows::UI::Xaml::Controls::SplitView::{CreateInstance}
+Windows::UI::Xaml::Controls::StackPanel::{CreateInstance}
+Windows::UI::Xaml::Controls::SwapChainPanel::{CreateInstance}
+Windows::UI::Xaml::Controls::SymbolIcon::{CreateInstance}
+Windows::UI::Xaml::Controls::TextBlock::{CreateInstance}
+Windows::UI::Xaml::Controls::TextBox::{CreateInstance}
+Windows::UI::Xaml::Controls::TimePicker::{CreateInstance}
+Windows::UI::Xaml::Controls::ToggleSwitch::{CreateInstance}
+Windows::UI::Xaml::Controls::ToolTip::{CreateInstance}
+Windows::UI::Xaml::Controls::ToolTipService::{SetPlacement, SetToolTip}
+Windows::UI::Xaml::Controls::TreeView::{CreateInstance}
+Windows::UI::Xaml::Controls::TreeViewNode::{CreateInstance}
+Windows::UI::Xaml::Controls::UIElementCollection::{}
+Windows::UI::Xaml::Controls::VariableSizedWrapGrid::{CreateInstance}
+Windows::UI::Xaml::Controls::Viewbox::{CreateInstance}
+Windows::UI::Xaml::CornerRadius::{}
+Windows::UI::Xaml::DataTemplate::{}
+Windows::UI::Xaml::Documents::Block::{}
+Windows::UI::Xaml::Documents::Hyperlink::{CreateInstance}
+Windows::UI::Xaml::Documents::IHyperlink::{put_NavigateUri}
+Windows::UI::Xaml::Documents::IParagraph::{get_Inlines}
+Windows::UI::Xaml::Documents::IRun::{put_Text}
+Windows::UI::Xaml::Documents::ISpan::{get_Inlines}
+Windows::UI::Xaml::Documents::ITextElement::{put_FontStyle, put_FontWeight}
+Windows::UI::Xaml::Documents::Inline::{}
+Windows::UI::Xaml::Documents::LineBreak::{CreateInstance}
+Windows::UI::Xaml::Documents::Paragraph::{CreateInstance}
+Windows::UI::Xaml::Documents::Run::{CreateInstance}
+Windows::UI::Xaml::ElementTheme::{Dark, Default, Light}
+Windows::UI::Xaml::FocusState::{Keyboard, Pointer, Programmatic, Unfocused}
+Windows::UI::Xaml::Hosting::ElementCompositionPreview::{GetElementVisual, SetElementChildVisual}
+Windows::UI::Xaml::IDependencyObject2::{RegisterPropertyChangedCallback, UnregisterPropertyChangedCallback}
+Windows::UI::Xaml::IDependencyObject::{ClearValue, SetValue}
+Windows::UI::Xaml::IDragEventArgs2::{GetDeferral, get_DataView, get_DragUIOverride, put_AcceptedOperation}
+Windows::UI::Xaml::IDragEventArgs3::get_AllowedOperations
+Windows::UI::Xaml::IDragOperationDeferral::{Complete}
+Windows::UI::Xaml::IDragUIOverride::{put_Caption, put_IsCaptionVisible}
+Windows::UI::Xaml::IFrameworkElement2::{put_RequestedTheme}
+Windows::UI::Xaml::IFrameworkElement6::{add_ActualThemeChanged, get_ActualTheme, remove_ActualThemeChanged}
+Windows::UI::Xaml::IFrameworkElement7::{get_IsLoaded}
+Windows::UI::Xaml::IFrameworkElement::{add_Loaded, add_SizeChanged, get_ActualHeight, get_ActualWidth, get_Name, get_Resources, get_Tag, put_Style, remove_Loaded, remove_SizeChanged}
+Windows::UI::Xaml::IRoutedEventArgs::{get_OriginalSource}
+Windows::UI::Xaml::IScalarTransition::{put_Duration}
+Windows::UI::Xaml::ISizeChangedEventArgs::{get_NewSize}
+Windows::UI::Xaml::IUIElement10::{get_XamlRoot, put_XamlRoot}
+Windows::UI::Xaml::IUIElement4::{put_ContextFlyout}
+Windows::UI::Xaml::IUIElement7::{add_CharacterReceived, add_PreviewKeyDown, get_KeyboardAccelerators, remove_CharacterReceived, remove_PreviewKeyDown}
+Windows::UI::Xaml::IUIElement8::{put_KeyboardAcceleratorPlacementMode}
+Windows::UI::Xaml::IUIElement9::{put_CenterPoint, put_OpacityTransition, put_Scale, put_ScaleTransition, put_Translation, put_TranslationTransition}
+Windows::UI::Xaml::IUIElement::{CapturePointer, Measure, ReleasePointerCapture, add_DoubleTapped, add_DragEnter, add_DragLeave, add_DragOver, add_Drop, add_GotFocus, add_KeyUp, add_LostFocus, add_PointerCanceled, add_PointerCaptureLost, add_PointerEntered, add_PointerExited, add_PointerMoved, add_PointerPressed, add_PointerReleased, get_PointerCaptures, put_AllowDrop, remove_DoubleTapped, remove_DragEnter, remove_DragLeave, remove_DragOver, remove_Drop, remove_GotFocus, remove_KeyUp, remove_LostFocus, remove_PointerCanceled, remove_PointerCaptureLost, remove_PointerEntered, remove_PointerExited, remove_PointerMoved, remove_PointerPressed, remove_PointerReleased}
+Windows::UI::Xaml::IVector3Transition::{put_Duration}
+Windows::UI::Xaml::IWindow::{Activate, add_Closed, get_CoreWindow, put_Content, remove_Closed}
+Windows::UI::Xaml::IXamlRoot::{add_Changed, get_RasterizationScale, remove_Changed}
+Windows::UI::Xaml::Input::ICharacterReceivedRoutedEventArgs::{get_Character, get_KeyStatus, put_Handled}
+Windows::UI::Xaml::Input::IKeyRoutedEventArgs2::{get_OriginalKey}
+Windows::UI::Xaml::Input::IKeyRoutedEventArgs::{get_Key, get_KeyStatus, put_Handled}
+Windows::UI::Xaml::Input::IKeyboardAccelerator::{Invoked, put_Key, put_Modifiers}
+Windows::UI::Xaml::Input::IKeyboardAcceleratorInvokedEventArgs::{put_Handled}
+Windows::UI::Xaml::Input::IPointerRoutedEventArgs::{GetCurrentPoint, get_KeyModifiers, get_Pointer, put_Handled}
+Windows::UI::Xaml::Input::KeyboardAccelerator::{CreateInstance}
+Windows::UI::Xaml::Input::KeyboardAcceleratorPlacementMode::{Hidden}
+Windows::UI::Xaml::Interop::TypeKind::Metadata
+Windows::UI::Xaml::Markup::IXamlType::{}
+Windows::UI::Xaml::Markup::XamlBindingHelper::{ConvertValue}
+Windows::UI::Xaml::Markup::XamlReader::{Load}
+Windows::UI::Xaml::Media::Animation::AddDeleteThemeTransition::{CreateInstance}
+Windows::UI::Xaml::Media::Animation::ContentThemeTransition::{CreateInstance}
+Windows::UI::Xaml::Media::Animation::EntranceThemeTransition::{CreateInstance}
+Windows::UI::Xaml::Media::Animation::RepositionThemeTransition::{CreateInstance}
+Windows::UI::Xaml::Media::Animation::Transition::{}
+Windows::UI::Xaml::Media::Animation::TransitionCollection::{CreateInstance}
+Windows::UI::Xaml::Media::CompositionTarget::{add_Rendering, remove_Rendering}
+Windows::UI::Xaml::Media::FontFamily::{CreateInstanceWithName}
+Windows::UI::Xaml::Media::Geometry::{}
+Windows::UI::Xaml::Media::ISolidColorBrush::{put_Color}
+Windows::UI::Xaml::Media::ImageSource::{}
+Windows::UI::Xaml::Media::Imaging::BitmapImage::{CreateInstance}
+Windows::UI::Xaml::Media::Imaging::IBitmapImage::{add_ImageFailed, add_ImageOpened, put_UriSource, remove_ImageFailed, remove_ImageOpened}
+Windows::UI::Xaml::Media::Imaging::IBitmapSource::{SetSourceAsync}
+Windows::UI::Xaml::Media::Imaging::ISvgImageSource::{SetSourceAsync, add_OpenFailed, add_Opened, put_UriSource, remove_OpenFailed, remove_Opened}
+Windows::UI::Xaml::Media::Imaging::SvgImageSource::{CreateInstance}
+Windows::UI::Xaml::Media::Imaging::SvgImageSourceLoadStatus::{}
+Windows::UI::Xaml::Media::SolidColorBrush::{CreateInstance}
+Windows::UI::Xaml::Media::VisualTreeHelper::{GetChild, GetChildrenCount}
+Windows::UI::Xaml::ResourceDictionary::{}
+Windows::UI::Xaml::ScalarTransition::{CreateInstance}
+Windows::UI::Xaml::Shapes::Ellipse::{CreateInstance}
+Windows::UI::Xaml::Shapes::Line::{CreateInstance}
+Windows::UI::Xaml::Shapes::Rectangle::{CreateInstance}
+Windows::UI::Xaml::Style::{}
+Windows::UI::Xaml::Thickness::{}
+Windows::UI::Xaml::UIElement::{ContextFlyoutProperty}
+Windows::UI::Xaml::UIElement::{}
+Windows::UI::Xaml::Vector3Transition::{CreateInstance}
+Windows::UI::Xaml::Application::{CreateInstance, Current, Exit}
+Windows::UI::Xaml::Controls::IControl::{Focus, FocusState}
+Windows::UI::Xaml::Controls::IButtonWithFlyout::put_Flyout
+Windows::UI::Input::IPointerPoint::{get_PointerId, get_Position, get_Properties}
+Windows::UI::Input::IPointerPointProperties::{get_IsLeftButtonPressed, get_IsMiddleButtonPressed, get_IsRightButtonPressed}
+Windows::UI::Text::ITextDocument::{get_Selection, GetText, SetText}
+Windows::UI::Text::ITextRange::{get_EndPosition, get_StartPosition, SetRange}
+Windows::UI::ViewManagement::ApplicationView::GetForCurrentView
+Windows::UI::ViewManagement::IApplicationView::put_Title
+Windows::UI::ViewManagement::IApplicationView3::{TryResizeView, SetPreferredMinSize}
+Windows::UI::Core::ICoreWindow::{GetKeyState}
+Windows::UI::Core::CoreVirtualKeyStates
+Windows::UI::Composition::ICompositionObject::get_Compositor
+Windows::Storage::Streams::InMemoryRandomAccessStream::CreateInstance
+Windows::Storage::Streams::DataWriter::CreateDataWriter
+Windows::Storage::Streams::IDataWriter::{WriteBytes, StoreAsync, DetachStream}
+Windows::Storage::Streams::IRandomAccessStream::Seek
+Windows::Win32::E_FAIL
+Windows::UI::Xaml::Automation::AutomationProperties::{NameProperty, AutomationIdProperty, HeadingLevelProperty, HelpTextProperty, FullDescriptionProperty, LiveSettingProperty}
+Windows::UI::Xaml::Controls::ContentDialogButton
+Windows::UI::Xaml::Controls::TreeViewSelectionMode
+Windows::UI::Xaml::Controls::ListViewSelectionMode
+Windows::UI::Xaml::Controls::PasswordRevealMode
+Windows::UI::Xaml::Controls::SplitViewDisplayMode
+Windows::UI::Xaml::Automation::Peers::AutomationLiveSetting
+Windows::UI::Xaml::Automation::Peers::AutomationHeadingLevel
+Windows::UI::Xaml::TextWrapping
+Windows::UI::Xaml::TextTrimming
+Windows::UI::Xaml::TextAlignment
+Windows::UI::Xaml::Media::Stretch
+Windows::UI::Xaml::Controls::AppBarButton::LabelProperty
+Windows::UI::Xaml::Controls::AutoSuggestBox::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::BitmapIcon::ShowAsMonochromeProperty
+Windows::UI::Xaml::Controls::BitmapIcon::UriSourceProperty
+Windows::UI::Xaml::Controls::Border::BackgroundProperty
+Windows::UI::Xaml::Controls::Border::BorderBrushProperty
+Windows::UI::Xaml::Controls::Border::BorderThicknessProperty
+Windows::UI::Xaml::Controls::Border::ChildTransitionsProperty
+Windows::UI::Xaml::Controls::Border::CornerRadiusProperty
+Windows::UI::Xaml::Controls::Border::PaddingProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::DateProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::IsCalendarOpenProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::IsTodayHighlightedProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::MaxDateProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::MinDateProperty
+Windows::UI::Xaml::Controls::CalendarDatePicker::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::CalendarView::IsGroupLabelVisibleProperty
+Windows::UI::Xaml::Controls::CalendarView::IsTodayHighlightedProperty
+Windows::UI::Xaml::Controls::Canvas::LeftProperty
+Windows::UI::Xaml::Controls::Canvas::TopProperty
+Windows::UI::Xaml::Controls::ColorPicker::ColorProperty
+Windows::UI::Xaml::Controls::ColorPicker::IsAlphaEnabledProperty
+Windows::UI::Xaml::Controls::ColorPicker::IsColorChannelTextInputVisibleProperty
+Windows::UI::Xaml::Controls::ColorPicker::IsColorSliderVisibleProperty
+Windows::UI::Xaml::Controls::ColorPicker::IsHexInputVisibleProperty
+Windows::UI::Xaml::Controls::ComboBox::IsEditableProperty
+Windows::UI::Xaml::Controls::ComboBox::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::ContentDialog::CloseButtonTextProperty
+Windows::UI::Xaml::Controls::ContentDialog::DefaultButtonProperty
+Windows::UI::Xaml::Controls::ContentDialog::IsPrimaryButtonEnabledProperty
+Windows::UI::Xaml::Controls::ContentDialog::IsSecondaryButtonEnabledProperty
+Windows::UI::Xaml::Controls::ContentDialog::PrimaryButtonTextProperty
+Windows::UI::Xaml::Controls::ContentDialog::SecondaryButtonTextProperty
+Windows::UI::Xaml::Controls::ContentDialog::TitleProperty
+Windows::UI::Xaml::Controls::DatePicker::DayVisibleProperty
+Windows::UI::Xaml::Controls::DatePicker::MonthVisibleProperty
+Windows::UI::Xaml::Controls::DatePicker::YearVisibleProperty
+Windows::UI::Xaml::Controls::FontIcon::FontSizeProperty
+Windows::UI::Xaml::Controls::FontIcon::GlyphProperty
+Windows::UI::Xaml::Controls::Grid::ColumnProperty
+Windows::UI::Xaml::Controls::Grid::ColumnSpacingProperty
+Windows::UI::Xaml::Controls::Grid::ColumnSpanProperty
+Windows::UI::Xaml::Controls::Grid::RowProperty
+Windows::UI::Xaml::Controls::Grid::RowSpacingProperty
+Windows::UI::Xaml::Controls::Grid::RowSpanProperty
+Windows::UI::Xaml::Controls::HyperlinkButton::NavigateUriProperty
+Windows::UI::Xaml::Controls::Image::SourceProperty
+Windows::UI::Xaml::Controls::Image::StretchProperty
+Windows::UI::Xaml::Controls::MenuBarItem::TitleProperty
+Windows::UI::Xaml::Controls::NavigationView::AlwaysShowHeaderProperty
+Windows::UI::Xaml::Controls::NavigationView::IsBackButtonVisibleProperty
+Windows::UI::Xaml::Controls::NavigationView::IsBackEnabledProperty
+Windows::UI::Xaml::Controls::NavigationView::IsPaneOpenProperty
+Windows::UI::Xaml::Controls::NavigationView::IsPaneToggleButtonVisibleProperty
+Windows::UI::Xaml::Controls::NavigationView::IsPaneVisibleProperty
+Windows::UI::Xaml::Controls::NavigationView::IsSettingsVisibleProperty
+Windows::UI::Xaml::Controls::NavigationView::OpenPaneLengthProperty
+Windows::UI::Xaml::Controls::NavigationView::PaneDisplayModeProperty
+Windows::UI::Xaml::Controls::NavigationView::PaneTitleProperty
+Windows::UI::Xaml::Controls::NavigationViewItem::SelectsOnInvokedProperty
+Windows::UI::Xaml::Controls::PasswordBox::PasswordProperty
+Windows::UI::Xaml::Controls::PasswordBox::PasswordRevealModeProperty
+Windows::UI::Xaml::Controls::PasswordBox::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::PathIcon::DataProperty
+Windows::UI::Xaml::Controls::PersonPicture::DisplayNameProperty
+Windows::UI::Xaml::Controls::PersonPicture::InitialsProperty
+Windows::UI::Xaml::Controls::Pivot::SelectedIndexProperty
+Windows::UI::Xaml::Controls::Pivot::TitleProperty
+Windows::UI::Xaml::Controls::PivotItem::HeaderProperty
+Windows::UI::Xaml::Controls::Primitives::RepeatButton::DelayProperty
+Windows::UI::Xaml::Controls::Primitives::RepeatButton::IntervalProperty
+Windows::UI::Xaml::Controls::Primitives::ToggleButton::IsCheckedProperty
+Windows::UI::Xaml::Controls::ProgressBar::IsIndeterminateProperty
+Windows::UI::Xaml::Controls::ProgressBar::ShowErrorProperty
+Windows::UI::Xaml::Controls::ProgressBar::ShowPausedProperty
+Windows::UI::Xaml::Controls::ProgressRing::IsActiveProperty
+Windows::UI::Xaml::Controls::RadioButton::GroupNameProperty
+Windows::UI::Xaml::Controls::RatingControl::CaptionProperty
+Windows::UI::Xaml::Controls::RatingControl::IsReadOnlyProperty
+Windows::UI::Xaml::Controls::RatingControl::MaxRatingProperty
+Windows::UI::Xaml::Controls::RatingControl::ValueProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignBottomWithPanelProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignHorizontalCenterWithPanelProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignLeftWithPanelProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignRightWithPanelProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignTopWithPanelProperty
+Windows::UI::Xaml::Controls::RelativePanel::AlignVerticalCenterWithPanelProperty
+Windows::UI::Xaml::Controls::RichEditBox::IsReadOnlyProperty
+Windows::UI::Xaml::Controls::RichEditBox::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::RichTextBlock::FontSizeProperty
+Windows::UI::Xaml::Controls::RichTextBlock::IsTextSelectionEnabledProperty
+Windows::UI::Xaml::Controls::RichTextBlock::TextWrappingProperty
+Windows::UI::Xaml::Controls::ScrollViewer::HorizontalScrollBarVisibilityProperty
+Windows::UI::Xaml::Controls::ScrollViewer::VerticalScrollBarVisibilityProperty
+Windows::UI::Xaml::Controls::Slider::OrientationProperty
+Windows::UI::Xaml::Controls::Slider::StepFrequencyProperty
+Windows::UI::Xaml::Controls::SplitView::CompactPaneLengthProperty
+Windows::UI::Xaml::Controls::SplitView::DisplayModeProperty
+Windows::UI::Xaml::Controls::SplitView::IsPaneOpenProperty
+Windows::UI::Xaml::Controls::SplitView::OpenPaneLengthProperty
+Windows::UI::Xaml::Controls::StackPanel::OrientationProperty
+Windows::UI::Xaml::Controls::StackPanel::SpacingProperty
+Windows::UI::Xaml::Controls::SymbolIcon::SymbolProperty
+Windows::UI::Xaml::Controls::TextBlock::CharacterSpacingProperty
+Windows::UI::Xaml::Controls::TextBlock::FontFamilyProperty
+Windows::UI::Xaml::Controls::TextBlock::FontSizeProperty
+Windows::UI::Xaml::Controls::TextBlock::FontWeightProperty
+Windows::UI::Xaml::Controls::TextBlock::ForegroundProperty
+Windows::UI::Xaml::Controls::TextBlock::IsTextSelectionEnabledProperty
+Windows::UI::Xaml::Controls::TextBlock::LineHeightProperty
+Windows::UI::Xaml::Controls::TextBlock::MaxLinesProperty
+Windows::UI::Xaml::Controls::TextBlock::PaddingProperty
+Windows::UI::Xaml::Controls::TextBlock::TextAlignmentProperty
+Windows::UI::Xaml::Controls::TextBlock::TextProperty
+Windows::UI::Xaml::Controls::TextBlock::TextTrimmingProperty
+Windows::UI::Xaml::Controls::TextBlock::TextWrappingProperty
+Windows::UI::Xaml::Controls::TextBox::AcceptsReturnProperty
+Windows::UI::Xaml::Controls::TextBox::IsReadOnlyProperty
+Windows::UI::Xaml::Controls::TextBox::PlaceholderTextProperty
+Windows::UI::Xaml::Controls::TextBox::TextAlignmentProperty
+Windows::UI::Xaml::Controls::TextBox::TextWrappingProperty
+Windows::UI::Xaml::Controls::TimePicker::ClockIdentifierProperty
+Windows::UI::Xaml::Controls::TimePicker::MinuteIncrementProperty
+Windows::UI::Xaml::Controls::ToggleSwitch::IsOnProperty
+Windows::UI::Xaml::Controls::TreeView::SelectionModeProperty
+Windows::UI::Xaml::Controls::VariableSizedWrapGrid::ItemHeightProperty
+Windows::UI::Xaml::Controls::VariableSizedWrapGrid::ItemWidthProperty
+Windows::UI::Xaml::Controls::VariableSizedWrapGrid::OrientationProperty
+Windows::UI::Xaml::Controls::Viewbox::StretchProperty
+Windows::UI::Xaml::Shapes::Line::X1Property
+Windows::UI::Xaml::Shapes::Line::X2Property
+Windows::UI::Xaml::Shapes::Line::Y1Property
+Windows::UI::Xaml::Shapes::Line::Y2Property
+Windows::UI::Xaml::Shapes::Rectangle::RadiusXProperty
+Windows::UI::Xaml::Shapes::Rectangle::RadiusYProperty
+Windows::Win32::ISwapChainPanelNative::SetSwapChain
+Windows::UI::Xaml::Controls::Control::BackgroundProperty
+Windows::UI::Xaml::Controls::Control::BorderBrushProperty
+Windows::UI::Xaml::Controls::Control::BorderThicknessProperty
+Windows::UI::Xaml::Controls::Control::CornerRadiusProperty
+Windows::UI::Xaml::Controls::Control::HorizontalContentAlignmentProperty
+Windows::UI::Xaml::Controls::Control::IsEnabledProperty
+Windows::UI::Xaml::Controls::Control::PaddingProperty
+Windows::UI::Xaml::Controls::Control::VerticalContentAlignmentProperty
+Windows::UI::Xaml::Controls::IconElement::ForegroundProperty
+Windows::UI::Xaml::Controls::ItemsControl::ItemsSourceProperty
+Windows::UI::Xaml::Controls::ListViewBase::CanDragItemsProperty
+Windows::UI::Xaml::Controls::ListViewBase::CanReorderItemsProperty
+Windows::UI::Xaml::Controls::ListViewBase::SelectionModeProperty
+Windows::UI::Xaml::Controls::Panel::BackgroundProperty
+Windows::UI::Xaml::Controls::Panel::ChildrenTransitionsProperty
+Windows::UI::Xaml::Controls::Primitives::RangeBase::MaximumProperty
+Windows::UI::Xaml::Controls::Primitives::RangeBase::MinimumProperty
+Windows::UI::Xaml::Controls::Primitives::RangeBase::ValueProperty
+Windows::UI::Xaml::Controls::Primitives::Selector::SelectedIndexProperty
+Windows::UI::Xaml::Controls::Primitives::SelectorItem::IsSelectedProperty
+Windows::UI::Xaml::FrameworkElement::AllowFocusOnInteractionProperty
+Windows::UI::Xaml::FrameworkElement::HeightProperty
+Windows::UI::Xaml::FrameworkElement::HorizontalAlignmentProperty
+Windows::UI::Xaml::FrameworkElement::MarginProperty
+Windows::UI::Xaml::FrameworkElement::MaxHeightProperty
+Windows::UI::Xaml::FrameworkElement::MaxWidthProperty
+Windows::UI::Xaml::FrameworkElement::MinHeightProperty
+Windows::UI::Xaml::FrameworkElement::MinWidthProperty
+Windows::UI::Xaml::FrameworkElement::TagProperty
+Windows::UI::Xaml::FrameworkElement::VerticalAlignmentProperty
+Windows::UI::Xaml::FrameworkElement::WidthProperty
+Windows::UI::Xaml::Shapes::Shape::FillProperty
+Windows::UI::Xaml::Shapes::Shape::StrokeProperty
+Windows::UI::Xaml::Shapes::Shape::StrokeThicknessProperty
+Windows::UI::Xaml::UIElement::AllowDropProperty
+Windows::UI::Xaml::UIElement::IsHitTestVisibleProperty
+Windows::UI::Xaml::UIElement::OpacityProperty
+Windows::UI::Xaml::UIElement::TransitionsProperty
+Windows::UI::Xaml::Controls::Control::IsTabStopProperty
+Windows::UI::Core::CoreWindow::GetForCurrentThread
+Windows::UI::Core::ICoreWindow::Dispatcher
+Windows::UI::Xaml::DispatcherTimer::CreateInstance
+Windows::UI::Xaml::IDispatcherTimer::{put_Interval, Tick, Start, Stop}
+Windows::UI::Xaml::Controls::IListViewBase2::ContainerContentChanging
+Windows::UI::Xaml::Controls::IContainerContentChangingEventArgs::{ItemContainer, Item, InRecycleQueue, Phase, put_Handled}
+Windows::UI::Xaml::HorizontalAlignment
+Windows::UI::Xaml::VerticalAlignment
+Windows::UI::Xaml::Controls::NavigationViewBackButtonVisible
+Windows::UI::Xaml::Controls::NavigationViewPaneDisplayMode
+Windows::UI::Xaml::Controls::Orientation
+Windows::UI::Xaml::Controls::ScrollBarVisibility

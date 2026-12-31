@@ -6,8 +6,4 @@ license.workspace = true
 publish = false
 
 [dependencies]
-uwp-reactor = { workspace = true }
-
-[[bin]]
-name = "async-state"
-path = "src/main.rs"
+uwp-reactor.workspace = true

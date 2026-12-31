@@ -1,14 +1,6 @@
 [workspace]
-members = [
-    "crates/uwp-reactor",
-    "examples/demo-gallery",
-    "examples/counter",
-    "examples/component-input",
-    "examples/controlled",
-    "examples/async-state",
-    "examples/context",
-]
-exclude = ["reference/windows-rs"]
+members = ["crates/uwp-reactor", "examples/*"]
+exclude = ["reference/windows-rs", "examples/Assets"]
 resolver = "3"
 
 [workspace.package]
@@ -26,6 +18,7 @@ windows-future = { path = "reference/windows-rs/crates/libs/future" }
 windows-numerics = { path = "reference/windows-rs/crates/libs/numerics" }
 windows-rdl = { path = "reference/windows-rs/crates/libs/rdl" }
 windows-reference = { path = "reference/windows-rs/crates/libs/reference" }
+windows-threading = { path = "reference/windows-rs/crates/libs/threading" }
 windows-time = { path = "reference/windows-rs/crates/libs/time" }
 
 [profile.release]

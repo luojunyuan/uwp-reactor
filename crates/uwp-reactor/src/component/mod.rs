@@ -1,380 +1,64 @@
-use std::any::Any;
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use super::*;
 
-use crate::declaration::{Key, KeyedView, Node, View, keyed};
+mod context;
+mod effects;
+mod expand;
+mod messaging;
+mod provider;
+mod scope;
+mod tasks;
+mod virtualization;
+mod window;
 
-pub mod context;
-pub mod effects;
-#[allow(dead_code)]
-pub(crate) mod messaging;
-pub mod provider;
-pub(crate) mod scope;
-pub mod tasks;
+pub use context::*;
+pub use effects::*;
+pub use messaging::*;
+pub use provider::*;
+pub use tasks::*;
+pub(crate) use window::*;
 
-pub use effects::EffectKey;
-pub(crate) use messaging::{MessageDispatcher, MessageQueue, PendingMessage, SharedQueue};
-#[allow(unused_imports)]
-pub(crate) use scope::{ErasedComponent, ErasedFactory, TypedFactory};
-pub use tasks::{CancellationToken, ComponentTask, TaskGroup};
+use expand::*;
+use scope::*;
 
-/// A callback that can be attached to a UWP event.
-///
-/// Reactor keeps callbacks reference counted so a declaration can be cloned while it is being
-/// reconciled. The UWP projection invokes callbacks through the Windows delegate ABI, so the
-/// callback and its payload remain thread safe even though all UI work is performed on the Xaml
-/// thread.
-pub struct Callback<T> {
-    handler: Arc<dyn Fn(T) + Send + Sync>,
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub(crate) struct ComponentId {
+    index: u32,
+    generation: u32,
 }
 
-impl<T> Clone for Callback<T> {
-    fn clone(&self) -> Self {
-        Self {
-            handler: Arc::clone(&self.handler),
-        }
-    }
-}
-
-impl<T: Send + 'static> Callback<T> {
-    pub(crate) fn new(handler: impl Fn(T) + Send + Sync + 'static) -> Self {
-        Self {
-            handler: Arc::new(handler),
-        }
-    }
-
-    pub(crate) fn invoke(&self, value: T) {
-        (self.handler)(value);
-    }
-}
-
-/// Context passed to component lifecycle methods.
-pub struct ComponentContext<C: Component> {
-    input: C::Input,
-    send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
-    tasks: tasks::TaskGroup,
-}
-
-impl<C: Component> ComponentContext<C> {
-    pub(crate) fn with_sender_and_tasks(
-        input: C::Input,
-        send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
-        tasks: tasks::TaskGroup,
-    ) -> Self {
-        Self { input, send, tasks }
-    }
-
-    /// Returns the input currently applied to the component.
-    pub fn input(&self) -> &C::Input {
-        &self.input
-    }
-
-    pub fn sender(&self) -> ComponentSender<C::Message> {
-        ComponentSender {
-            send: Arc::clone(&self.send),
-        }
-    }
-
-    pub fn callback<T: Send + 'static>(
-        &self,
-        map: impl Fn(T) -> C::Message + Send + Sync + 'static,
-    ) -> Callback<T> {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |value| {
-            let _ = send(map(value));
-        })
-    }
-
-    pub fn forward(&self) -> Callback<C::Message> {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |message| {
-            let _ = send(message);
-        })
-    }
-
-    pub fn message(&self, message: C::Message) -> Callback<()>
-    where
-        C::Message: Clone + Send + Sync + 'static,
-    {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |()| {
-            let _ = send(message.clone());
-        })
-    }
-
-    pub fn spawn_background(
-        &self,
-        work: impl FnOnce() -> C::Message + Send + 'static,
-    ) -> std::thread::JoinHandle<()>
-    where
-        C::Message: Send,
-    {
-        let sender = self.sender();
-        std::thread::spawn(move || {
-            let _ = sender.send(work());
-        })
-    }
-
-    pub fn spawn_background_with_token(
-        &self,
-        work: impl FnOnce(CancellationToken) -> C::Message + Send + 'static,
-    ) -> ComponentTask
-    where
-        C::Message: Send,
-    {
-        let sender = self.sender();
-        self.tasks.spawn(move |token| {
-            let message = work(token.clone());
-            if !token.is_cancelled() {
-                let _ = sender.send(message);
-            }
-        })
-    }
-
-    pub fn cancel_background_tasks(&self) {
-        self.tasks.cancel_all();
-    }
-}
-
-pub struct ViewContext<C: Component> {
-    send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
-    contexts: ContextEnvironment,
-    effects: effects::EffectDraft,
-}
-
-impl<C: Component> ViewContext<C> {
-    pub(crate) fn with_contexts(
-        send: Arc<dyn Fn(C::Message) -> bool + Send + Sync>,
-        contexts: ContextEnvironment,
-    ) -> Self {
-        Self {
-            send,
-            contexts,
-            effects: effects::EffectDraft::default(),
-        }
-    }
-
-    pub(crate) fn commit_effects(self, slots: &mut Vec<effects::EffectSlot>) {
-        self.effects.commit(slots);
-    }
-
-    pub fn sender(&self) -> ComponentSender<C::Message> {
-        ComponentSender {
-            send: Arc::clone(&self.send),
-        }
-    }
-
-    pub fn callback<T: Send + 'static>(
-        &self,
-        map: impl Fn(T) -> C::Message + Send + Sync + 'static,
-    ) -> Callback<T> {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |value| {
-            let _ = send(map(value));
-        })
-    }
-
-    pub fn forward(&self) -> Callback<C::Message> {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |message| {
-            let _ = send(message);
-        })
-    }
-
-    pub fn message(&self, message: C::Message) -> Callback<()>
-    where
-        C::Message: Clone + Send + Sync + 'static,
-    {
-        let send = Arc::clone(&self.send);
-        Callback::new(move |()| {
-            let _ = send(message.clone());
-        })
-    }
-
-    /// Registers an effect for the current component scope.
-    pub fn use_effect<D>(
-        &mut self,
-        key: impl Into<EffectKey>,
-        dependency: D,
-        setup: impl FnOnce() -> Option<effects::EffectCleanup> + Send + 'static,
-    ) where
-        D: PartialEq + Send + 'static,
-    {
-        self.effects.register(key.into(), dependency, setup);
-    }
-
-    /// Reads a value from the nearest provider, or returns the context default.
-    pub fn use_context<T: Clone + Send + Sync + 'static>(&self, context: &Context<T>) -> T {
-        self.contexts
-            .get(context.id)
-            .and_then(|value| value.downcast_ref::<T>())
-            .cloned()
-            .unwrap_or_else(|| context.default.clone())
-    }
-
-    pub fn window_frame(&mut self, title: impl Into<String>, content: impl Into<View>) -> View {
-        use crate::controls::{Orientation, StackPanel, TextBlock};
-
-        StackPanel::new()
-            .orientation(Orientation::Vertical)
-            .spacing(16.0)
-            .children([
-                TextBlock::new().text(title.into()).font_size(28.0).into(),
-                content.into(),
-            ])
-            .into()
-    }
-}
-
-static NEXT_CONTEXT_ID: AtomicU64 = AtomicU64::new(1);
-
-/// A typed value that can be provided to descendant components during a render.
-#[derive(Clone)]
-pub struct Context<T> {
-    id: u64,
-    default: T,
-}
-
-impl<T: Clone + Send + Sync + 'static> Context<T> {
-    pub fn new(default: T) -> Self {
-        Self {
-            id: NEXT_CONTEXT_ID.fetch_add(1, Ordering::Relaxed),
-            default,
-        }
-    }
-}
-
-#[derive(Clone, Default)]
-pub(crate) struct ContextEnvironment {
-    values: Arc<HashMap<u64, Arc<dyn Any + Send + Sync>>>,
-}
-
-impl ContextEnvironment {
-    pub(crate) fn with_arc(&self, id: u64, value: Arc<dyn Any + Send + Sync>) -> Self {
-        let mut values = (*self.values).clone();
-        values.insert(id, value);
-        Self {
-            values: Arc::new(values),
-        }
-    }
-
-    fn get(&self, id: u64) -> Option<&(dyn Any + Send + Sync)> {
-        self.values.get(&id).map(Arc::as_ref)
-    }
-}
-
-/// Provides a typed value to all descendant component views.
-pub fn provide<T: Clone + Send + Sync + 'static>(
-    context: &Context<T>,
-    value: T,
-    child: impl Into<View>,
-) -> View {
-    View(Node::Provider {
-        id: context.id,
-        value: Arc::new(value),
-        child: Box::new(child.into().0),
-    })
-}
-
-/// A typed message sender retained by component code.
-pub struct ComponentSender<M> {
-    send: Arc<dyn Fn(M) -> bool + Send + Sync>,
-}
-
-impl<M> Clone for ComponentSender<M> {
-    fn clone(&self) -> Self {
-        Self {
-            send: Arc::clone(&self.send),
-        }
-    }
-}
-
-impl<M: 'static> ComponentSender<M> {
-    #[must_use]
-    pub fn send(&self, message: M) -> bool {
-        (self.send)(message)
-    }
-
-    pub fn callback<T: Send + 'static>(
-        &self,
-        map: impl Fn(T) -> M + Send + Sync + 'static,
-    ) -> Callback<T>
-    where
-        M: Send,
-    {
-        let send = self.clone();
-        Callback::new(move |value| {
-            let _ = send.send(map(value));
-        })
-    }
-
-    pub fn forward(&self) -> Callback<M>
-    where
-        M: Send,
-    {
-        self.callback(std::convert::identity)
-    }
-
-    pub fn message(&self, message: M) -> Callback<()>
-    where
-        M: Clone + Send + Sync,
-    {
-        let send = self.clone();
-        Callback::new(move |()| {
-            let _ = send.send(message.clone());
-        })
-    }
-}
-
-/// A component owns state and returns a declarative view from that state.
-///
-/// `input_changed` is called when a retained component receives a new input without recreating
-/// the component. The additional bounds keep callback storage compatible with the UWP delegate ABI.
-pub trait Component: Sized + Send + 'static {
-    type Input: Clone + PartialEq + Send + 'static;
-    type Message: Send + Sync + 'static;
+pub trait Component: Sized + 'static {
+    type Input: Clone + PartialEq + 'static;
+    type Message: 'static;
 
     fn create(input: &Self::Input, context: &ComponentContext<Self>) -> Self;
-
     fn input_changed(&mut self, _input: &Self::Input, _context: &ComponentContext<Self>) {}
-
     fn update(&mut self, _message: Self::Message, _context: &ComponentContext<Self>) {}
-
     fn view(&self, input: &Self::Input, context: &mut ViewContext<Self>) -> View;
 }
 
-/// A component declaration that can be embedded in another component view.
-#[derive(Clone)]
 pub struct ComponentNode {
     pub(crate) key: Option<Key>,
-    pub(crate) factory: Arc<dyn ErasedFactory>,
+    factory: Rc<dyn ErasedFactory>,
 }
 
 pub fn component<C: Component>(key: impl Into<Key>, input: C::Input) -> ComponentNode {
     ComponentNode {
         key: Some(key.into()),
-        factory: Arc::new(TypedFactory::<C> {
-            input: Mutex::new(input),
-        }),
+        factory: Rc::new(TypedFactory::<C> { input }),
     }
 }
 
 impl View {
-    /// Embeds a component with an automatically generated positional key.
     pub fn component<C: Component>(input: C::Input) -> Self {
         ComponentNode {
             key: None,
-            factory: Arc::new(TypedFactory::<C> {
-                input: Mutex::new(input),
-            }),
+            factory: Rc::new(TypedFactory::<C> { input }),
         }
         .into()
     }
 }
 
 impl ComponentNode {
-    /// Gives an explicitly keyed component a key suitable for a keyed collection.
     pub fn keyed(self) -> KeyedView {
         let key = self
             .key
@@ -384,54 +68,515 @@ impl ComponentNode {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::declaration::Node;
+trait ErasedFactory {
+    fn component_type(&self) -> TypeId;
+    fn create(
+        &self,
+        id: ComponentId,
+        queues: ComponentQueues,
+        reference: ElementRef,
+        services: Arc<ComponentServices>,
+        ui_services: Rc<WindowServices>,
+        contexts: &ContextEnvironment,
+    ) -> (Box<dyn ErasedComponent>, ComponentRender);
+    fn input(&self) -> &dyn Any;
+}
 
-    struct Counter {
-        value: i32,
+struct TypedFactory<C: Component> {
+    input: C::Input,
+}
+
+impl<C: Component> ErasedFactory for TypedFactory<C> {
+    fn component_type(&self) -> TypeId {
+        TypeId::of::<C>()
     }
 
-    impl Component for Counter {
-        type Input = i32;
-        type Message = bool;
+    fn create(
+        &self,
+        id: ComponentId,
+        queues: ComponentQueues,
+        reference: ElementRef,
+        services: Arc<ComponentServices>,
+        ui_services: Rc<WindowServices>,
+        contexts: &ContextEnvironment,
+    ) -> (Box<dyn ErasedComponent>, ComponentRender) {
+        let local_sender = LocalSender {
+            component: id,
+            queue: queues.local,
+            wake: queues.shared,
+            marker: PhantomData,
+        };
+        let tasks = Rc::new(RefCell::new(Vec::new()));
+        let context: ComponentContext<C> = ComponentContext {
+            input: &self.input,
+            reference: reference.clone(),
+            local_sender: local_sender.clone(),
+            services: Arc::clone(&services),
+            tasks: Rc::clone(&tasks),
+            ui_services: Rc::clone(&ui_services),
+        };
+        let component = C::create(&self.input, &context);
+        let mut scope = TypedScope {
+            component,
+            input: self.input.clone(),
+            view: None,
+            local_sender,
+            services,
+            tasks,
+            ui_services,
+        };
+        let render = scope.render_view(reference, contexts);
+        (Box::new(scope), render)
+    }
 
-        fn create(input: &i32, _: &ComponentContext<Self>) -> Self {
-            Self { value: *input }
+    fn input(&self) -> &dyn Any {
+        &self.input
+    }
+}
+
+impl Clone for ComponentNode {
+    fn clone(&self) -> Self {
+        Self {
+            key: self.key.clone(),
+            factory: Rc::clone(&self.factory),
         }
+    }
+}
 
-        fn update(&mut self, increment: bool, _: &ComponentContext<Self>) {
-            if increment {
-                self.value += 1;
+impl PartialEq for ComponentNode {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key && Rc::ptr_eq(&self.factory, &other.factory)
+    }
+}
+
+impl From<ComponentNode> for View {
+    fn from(node: ComponentNode) -> Self {
+        Self(DeclaredNode::Component {
+            node,
+            relation_key: None,
+            attachments: None,
+        })
+    }
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct ComponentDrain {
+    pub dispatched: usize,
+    pub dropped: usize,
+    pub mutations: usize,
+}
+
+/// Coordinates component scopes with retained runtime updates.
+pub(crate) struct ComponentHost {
+    keys: HashMap<Key, ComponentId>,
+    order: Vec<ComponentId>,
+    queue: SharedQueue,
+    local_queue: LocalQueue,
+    continuation: Option<UiCallback>,
+    runtime: Runtime,
+    services: Arc<ComponentServices>,
+    ui_services: Rc<WindowServices>,
+    window_color_scheme: WindowObserverLifetime<ColorScheme>,
+    window_size: WindowObserverLifetime<WindowSize>,
+    free_scopes: Vec<u32>,
+    scopes: Vec<ScopeSlot>,
+    virtual_rows: HashMap<(ObjectId, Key), ComponentId>,
+    // Effects of the in-flight batches, committed in planning order once the last one completes.
+    prepared_effects: Vec<(ComponentId, PreparedEffects)>,
+    // Rows touched by the in-flight batches, which a nested realization must leave alone.
+    busy_rows: Vec<(ObjectId, Key)>,
+    // The length of `busy_rows` when each in-flight batch was planned. A realization requested
+    // while a batch is applied plans and applies its own batch inside that application, so batches
+    // complete in the reverse of their planning order.
+    in_flight: Vec<usize>,
+}
+
+/// Plans batches with `step` and applies each one without holding `state`, so a native callback
+/// raised during the application, such as a forced layout realizing virtualized rows, can borrow
+/// the host to plan and apply its own batches. Stops when `step` plans nothing or the host is gone.
+pub(crate) fn drive_host<S>(
+    state: &RefCell<S>,
+    host: impl Fn(&mut S) -> Option<&mut ComponentHost>,
+    mut step: impl FnMut(&mut ComponentHost) -> Option<NativeBatch>,
+) {
+    loop {
+        let (batch, mut adapter) = {
+            let mut state = state.borrow_mut();
+            let Some(host) = host(&mut state) else {
+                return;
+            };
+            let Some(batch) = step(host) else {
+                return;
+            };
+            (batch, host.runtime.adapter().clone())
+        };
+        adapter.apply(batch.mutations());
+        let mut state = state.borrow_mut();
+        let host = host(&mut state).unwrap();
+        host.runtime.publish_batch(batch);
+        host.complete_batch();
+    }
+}
+
+/// Progress of a drain across the batches it plans.
+pub(crate) struct DrainState {
+    report: ComponentDrain,
+    processed: usize,
+    active_event: Option<NativeEventDispatch>,
+    limit: usize,
+}
+
+impl Drop for ComponentHost {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+impl ComponentHost {
+    pub(crate) fn update_root(&mut self, node: ComponentNode) {
+        let key = node.key.as_ref().unwrap();
+        let id = *self.keys.get(key).unwrap();
+        let scope = self.scope(id).unwrap();
+        assert!(
+            scope.component.component_type() == node.factory.component_type(),
+            "component {key:?} changed type"
+        );
+        let retired = {
+            let mut queue = self.queue.lock().unwrap();
+            let mut local = self.local_queue.borrow_mut();
+            let retired = local
+                .iter()
+                .position(|message| {
+                    message.component == id && matches!(message.value, LocalMessageValue::Input(_))
+                })
+                .and_then(|index| local.remove(index));
+            let sequence = queue.next_sequence;
+            queue.next_sequence = sequence.wrapping_add(1);
+            local.push_back(LocalMessage {
+                component: id,
+                sequence,
+                value: LocalMessageValue::Input(node),
+            });
+            retired
+        };
+        drop(retired);
+        self.rearm_wake();
+    }
+
+    pub(crate) fn has_pending_input(&self) -> bool {
+        self.local_queue
+            .borrow()
+            .iter()
+            .any(|message| matches!(message.value, LocalMessageValue::Input(_)))
+    }
+
+    pub(crate) fn mount_with_all_services(
+        adapter: SharedWinUiAdapter,
+        services: Arc<ComponentServices>,
+        ui_services: Rc<WindowServices>,
+        components: impl IntoIterator<Item = ComponentNode>,
+    ) -> Self {
+        let queue = Arc::new(Mutex::new(MessageQueue::default()));
+        let local_queue = Rc::new(RefCell::new(VecDeque::new()));
+        let mut host = Self {
+            keys: HashMap::new(),
+            order: Vec::new(),
+            queue,
+            local_queue,
+            continuation: None,
+            runtime: Runtime::new(adapter),
+            services,
+            ui_services,
+            window_color_scheme: WindowObserverLifetime::default(),
+            window_size: WindowObserverLifetime::default(),
+            free_scopes: Vec::new(),
+            scopes: Vec::new(),
+            virtual_rows: HashMap::new(),
+            prepared_effects: Vec::new(),
+            busy_rows: Vec::new(),
+            in_flight: Vec::new(),
+        };
+        let mut declarations = Vec::new();
+        let mut keys = HashSet::new();
+        let mut expansion = ExpansionState::default();
+        let contexts = ContextEnvironment::default();
+        for node in components {
+            let key = node
+                .key
+                .clone()
+                .expect("component roots require explicit keys");
+            assert!(keys.insert(key.clone()), "duplicate key {key:?}");
+            let (id, render) = host.create_scope(None, node, Rc::clone(&contexts));
+            host.order.push(id);
+            host.keys.insert(key, id);
+            let view = expansion.push_render(id, render, Rc::clone(&contexts));
+            let view = host.expand_view(id, view, &contexts, 0, &mut expansion);
+            declarations.push(keyed(host.scope(id).unwrap().key.clone(), view));
+        }
+        let root: View = Grid::new().keyed_children(declarations).into();
+        let publication = host.resolve_window_publication(&expansion.pending, &[]);
+        host.runtime.update(root.clone());
+        host.refresh_roots(&root);
+        for pending in expansion.pending {
+            host.scope_mut(pending.id).unwrap().window = pending.window;
+            host.scope_mut(pending.id).unwrap().contexts = pending.environment;
+            host.scope_mut(pending.id).unwrap().dependencies = pending.dependencies;
+            pending
+                .effects
+                .commit(&mut host.scope_mut(pending.id).unwrap().effects);
+        }
+        host.publish_committed_window(publication);
+        host
+    }
+
+    pub fn runtime(&self) -> &Runtime {
+        &self.runtime
+    }
+
+    /// Routes every source of drain work (messages, native events, imperative requests, and
+    /// continuations past the drain budget) to the window's drain callback.
+    pub(crate) fn set_drain(&mut self, drain: &UiCallback) {
+        self.runtime.adapter().set_event_drain(drain.clone());
+        self.runtime.set_imperative_drain(drain.clone());
+        self.continuation = Some(drain.clone());
+        let mut queue = self.queue.lock().unwrap();
+        if queue.closed {
+            return;
+        }
+        let wake = drain.clone();
+        queue.waker = Some(Arc::new(move || wake.wake()));
+        let wake = (!queue.messages.is_empty() || !self.local_queue.borrow().is_empty())
+            && !queue.wake_pending;
+        queue.wake_pending |= wake;
+        drop(queue);
+        if wake {
+            drain.wake();
+        }
+    }
+
+    pub(crate) fn begin_drain(&mut self, limit: usize) -> DrainState {
+        self.queue.lock().unwrap().wake_pending = false;
+        DrainState {
+            report: ComponentDrain::default(),
+            processed: 0,
+            active_event: None,
+            limit,
+        }
+    }
+
+    /// Runs drain work until it plans a batch for the caller to apply, or until the drain ends.
+    pub(crate) fn drain_step(&mut self, state: &mut DrainState) -> Option<NativeBatch> {
+        loop {
+            if state.active_event.is_none() && state.processed >= state.limit {
+                if let Some(drain) = &self.continuation {
+                    drain.wake();
+                }
+                return None;
+            }
+            let native_pending = state.active_event.is_none() && !self.runtime.prepare_update();
+            let message = (!native_pending)
+                .then(|| {
+                    let mut queue = self.queue.lock().unwrap();
+                    let mut local_queue = self.local_queue.borrow_mut();
+                    let take_local = match (local_queue.front(), queue.messages.front()) {
+                        (Some(local), Some(shared)) => local.sequence < shared.sequence,
+                        (Some(_), None) => true,
+                        _ => false,
+                    };
+                    if take_local {
+                        local_queue
+                            .pop_front()
+                            .map(|message| (message.component, None, message.value))
+                    } else {
+                        queue.messages.pop_front().map(|message| {
+                            let value = match message.value {
+                                MessageValue::Send(value) => LocalMessageValue::Message(value),
+                                MessageValue::Local(factory) => LocalMessageValue::Factory(factory),
+                            };
+                            (message.component, message.control, value)
+                        })
+                    }
+                })
+                .flatten();
+            if let Some((component, control, value)) = message {
+                if state.active_event.is_none() {
+                    state.processed += 1;
+                }
+                if self.scope(component).is_none() {
+                    if let Some(control) = control {
+                        control.cancel();
+                    }
+                    state.report.dropped += 1;
+                    continue;
+                }
+                if let Some(control) = &control
+                    && !control.deliver()
+                {
+                    state.report.dropped += 1;
+                    continue;
+                }
+                let contexts = Rc::clone(&self.scope(component).unwrap().contexts);
+                let scope = self.scope_mut(component).unwrap();
+                let reference = scope.reference.clone();
+                let render = match value {
+                    LocalMessageValue::Message(value) => {
+                        Some(scope.component.dispatch(value, reference, &contexts))
+                    }
+                    LocalMessageValue::Factory(factory) => {
+                        Some(scope.component.dispatch(factory(), reference, &contexts))
+                    }
+                    LocalMessageValue::Input(node) => {
+                        scope
+                            .component
+                            .apply_input(node.factory.input(), reference, &contexts)
+                    }
+                };
+                state.report.dispatched += 1;
+                let Some(render) = render else {
+                    continue;
+                };
+                let batch = self.plan_render(component, render);
+                state.report.mutations += batch.mutations().len();
+                return Some(batch);
+            }
+            if state.active_event.take().is_some() {
+                continue;
+            }
+            match self.runtime.next_native_work() {
+                Some(NativeWork::Event(mut event)) => {
+                    state.processed += 1;
+                    event.invoke();
+                    state.active_event = Some(event);
+                }
+                Some(NativeWork::Virtual(work)) => {
+                    state.processed += 1;
+                    let batch = self.plan_virtual_work(work);
+                    state.report.mutations += batch.mutations().len();
+                    return Some(batch);
+                }
+                Some(NativeWork::Maintenance) => {
+                    state.processed += 1;
+                }
+                None => return None,
             }
         }
+    }
 
-        fn view(&self, input: &i32, _: &mut ViewContext<Self>) -> View {
-            View::text(format!("{}:{}", input, self.value))
+    pub(crate) fn end_drain(&mut self, state: DrainState) -> ComponentDrain {
+        drop(state.active_event);
+        self.rearm_wake();
+        state.report
+    }
+
+    /// Counts a batch as planned. The rows it marks busy are held until `complete_batch`.
+    pub(super) fn begin_batch(&mut self) {
+        self.in_flight.push(self.busy_rows.len());
+    }
+
+    /// Records that the most recently planned batch was applied and releases its busy rows. Once
+    /// no batch is in flight, commits the prepared effects in planning order. Retiring a scope
+    /// discards its prepared effects, so each remaining entry belongs to a live scope.
+    pub(crate) fn complete_batch(&mut self) {
+        let busy = self.in_flight.pop().unwrap();
+        self.busy_rows.truncate(busy);
+        if !self.in_flight.is_empty() {
+            return;
+        }
+        for (id, effects) in std::mem::take(&mut self.prepared_effects) {
+            effects.commit(&mut self.scope_mut(id).unwrap().effects);
         }
     }
 
-    #[test]
-    fn retained_component_applies_input_and_message_without_recreation() {
-        let dispatcher: MessageDispatcher = Arc::new(|_, _| true);
-        let factory = scope::TypedFactory::<Counter> {
-            input: Mutex::new(4),
-        };
-        let mut instance = factory.create(vec![Key::from("counter")], dispatcher.clone());
+    pub(crate) fn in_flight(&self) -> bool {
+        !self.in_flight.is_empty()
+    }
 
-        assert!(instance.input_matches(&4));
-        instance.update(Box::new(true));
-        instance.input_changed(&5);
+    /// Returns the rows containing a scope whose prepared effects are not yet committed. Rendering
+    /// such a scope again would prepare its effects against cleanups the first render replaces.
+    pub(super) fn pending_rows(&self) -> Vec<(ObjectId, Key)> {
+        self.virtual_rows
+            .iter()
+            .filter(|(_, row)| {
+                self.prepared_effects
+                    .iter()
+                    .any(|(id, _)| self.owns_scope(**row, *id))
+            })
+            .map(|(row, _)| row.clone())
+            .collect()
+    }
 
-        let view = instance.view(
-            vec![Key::from("counter")],
-            dispatcher,
-            &ContextEnvironment::default(),
-        );
-        let Node::TextBlock { text, .. } = view.0 else {
-            panic!("counter returned an unexpected node");
+    /// Marks the virtual rows that contain a scope as busy while its render is in flight.
+    pub(super) fn mark_busy_ancestors(&mut self, id: ComponentId) {
+        let busy = self
+            .virtual_rows
+            .iter()
+            .filter(|(_, scope)| self.owns_scope(**scope, id))
+            .map(|(row, _)| row.clone())
+            .collect::<Vec<_>>();
+        self.busy_rows.extend(busy);
+    }
+
+    fn shutdown(&mut self) {
+        let (messages, waker) = {
+            let mut queue = self.queue.lock().unwrap_or_else(|error| error.into_inner());
+            queue.closed = true;
+            queue.wake_pending = false;
+            (std::mem::take(&mut queue.messages), queue.waker.take())
         };
-        assert_eq!(text, "5:5");
+        let local_messages = std::mem::take(&mut *self.local_queue.borrow_mut());
+
+        self.window_color_scheme = WindowObserverLifetime::default();
+        self.window_size = WindowObserverLifetime::default();
+        self.keys.clear();
+        self.order.clear();
+        self.virtual_rows.clear();
+        self.busy_rows.clear();
+        self.in_flight.clear();
+        for (_, effects) in std::mem::take(&mut self.prepared_effects).into_iter().rev() {
+            effects.discard();
+        }
+        self.free_scopes.clear();
+        drop(local_messages);
+        drop(waker);
+        let controls = messages
+            .into_iter()
+            .filter_map(|message| message.control)
+            .collect::<Vec<_>>();
+        let mut scopes = Vec::new();
+        for (index, slot) in self.scopes.iter_mut().enumerate().rev() {
+            let Some(mut scope) = slot.scope.take() else {
+                continue;
+            };
+            scope.root = None;
+            scope.reference.set(None);
+            slot.generation = slot.generation.wrapping_add(1);
+            if let Ok(index) = u32::try_from(index) {
+                self.free_scopes.push(index);
+            }
+            scopes.push(scope);
+        }
+
+        for control in controls {
+            control.cancel();
+        }
+        for mut scope in scopes {
+            scope.component.cancel_tasks();
+            cleanup_effects(&mut scope.effects);
+            drop(scope);
+        }
+    }
+
+    pub(crate) fn rearm_wake(&self) {
+        let mut queue = self.queue.lock().unwrap();
+        let wake = (!queue.closed
+            && (!queue.messages.is_empty() || !self.local_queue.borrow().is_empty())
+            && !queue.wake_pending)
+            .then(|| queue.waker.clone())
+            .flatten();
+        queue.wake_pending |= wake.is_some();
+        drop(queue);
+        if let Some(wake) = wake {
+            wake();
+        }
     }
 }

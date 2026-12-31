@@ -1,54 +1,52 @@
 # UWP Reactor runtime
 
-`uwp-reactor` follows the component and reconciliation model from `windows-rs` tag `101`. The
-source reference is `reference/windows-rs/crates/libs/reactor` at
-`windows-rs/tree/101`.
+The default `uwp-reactor` API ports the component and reconciliation code from
+[windows-reactor 0.101.0](../reference/windows-rs/crates/libs/reactor).
+The [port matrix](tag101-uwp-port.md) tracks unsupported controls and platform limits.
 
-## Runtime layers
+## Building the XAML projection
 
-The runtime has three layers with separate responsibilities.
+[build.rs](../crates/uwp-reactor/build.rs) compiles the pinned Windows.UI.Xaml RDL files,
+then passes the resulting metadata and both text filters to windows-bindgen.
+[projection.txt](../crates/uwp-reactor/projection.txt) selects UWP activation, views and dispatcher types.
+[reactor.txt](../crates/uwp-reactor/reactor.txt) adds the interfaces, dependency properties,
+automation, dispatch and interop needed by the port. Cargo tracks changes to both lists.
+The private projection is generated in `OUT_DIR` with upstream `windows-bindgen` visibility and unused-code checks. No Microsoft.UI.Xaml package or Windows App Runtime is required.
 
-1. Component declarations own input, state, messages, and the `view` function.
-2. The declaration layer stores views as a retained tree. `Key` and `KeyedView` provide stable
-   identity for component and native nodes.
-3. The UWP adapter creates and updates `Windows.UI.Xaml` objects and registers UWP event
-   revokers. It does not depend on WinUI 3 or Windows App Runtime.
+The checked-in generated Rust files are a UWP subset of the upstream schema. The native
+file also uses UWP-specific interface casts. Regenerating the upstream WinUI files directly
+would overwrite those changes. The schema test checks exact object names against the pinned
+schema after removing the 17 entries in the port matrix. It does not measure property parity.
 
-`Component::input_changed` keeps an existing component instance when its input changes. Nested
-components are declared with `View::component` or `component(key, input)`. The runtime retains
-nested instances by their component path and routes messages back to that path before running a
-new reconciliation pass.
+## Execution
 
-`ComponentSender` exposes the typed message channel from either lifecycle context. `Context<T>` and
-`provide` carry typed values through a view subtree, which keeps shared state separate from native
-controls. `forward`, `message`, and `callback` keep event-to-message wiring typed. Background work
-queues a message and uses the UWP `CoreDispatcher` before touching the retained XAML tree.
+1. `App::run_component` and `App::run_application` initialize COM, then pass a one-shot
+   startup factory into `Application::Start`. The initial input must be Send. The UWP UI
+   thread creates the component in `IApplicationOverrides::OnLaunched`. A subsequent launch
+   activates the current window.
+2. The component layer expands nested inputs and context providers, retains scopes by key,
+   routes messages, and owns effects, cleanup and cancellable work.
+3. The reconciliation layer plans property changes, relation edits, subscriptions and object
+   retirement. Native feedback records changes before invoking the relevant callbacks.
+4. The XAML adapter installs the root in `Window.Current.Content`. `CoreDispatcher.RunAsync`
+   wakes UI work and `DispatcherTimer` supplies one-shot timers. Native controls, event
+   revokers, component state and callback registries stay on the UI thread.
+5. `ApplicationView` supplies the title, minimum size and best-effort resize requests.
+   The system owns window placement and the title bar.
 
-## UWP boundary
+## Independent views
 
-The UWP lifecycle remains `Windows.UI.Xaml.Application::Start` with
-`IApplicationOverrides::OnLaunched`. Native controls are projected from the Windows SDK metadata
-under `reference/windows-rs/metadata/winrt`. This is the platform-specific part of the port. The
-component model, keyed identity, input updates, and message routing stay independent of the
-projection.
+`ComponentContext::open_window` asks `CoreApplication` for a second view. Only its input and
+policy cross apartments. The destination dispatcher creates a new host, mounts its root,
+and asks `ApplicationViewSwitcher` to show it. Returning `true` means that dispatch succeeded.
+Consolidation or a failed show request releases the secondary host. The primary window exits
+through `Application.Exit`. A secondary view closes through its own `Window.Close`.
 
-The current UWP control surface contains `TextBlock`, `TextBox`, `Button`, `CheckBox`,
-`ToggleSwitch`, `Slider`, `ProgressBar`, and `StackPanel`. New controls should be added by extending
-the UWP projection filter and the native reconciliation table while keeping the declaration and
-component layers unchanged.
+## Virtual lists
 
-The migrated examples are `counter`, `component-input`, `controlled`, `async-state`, and `context`.
-`demo-gallery` combines the same patterns in one packaged application.
-
-## Verification
-
-Use the UWP target for builds and package launches.
-
-```powershell
-cargo check --workspace
-cargo build -p demo-gallery --target x86_64-uwp-windows-msvc
-winapp run .\target\x86_64-uwp-windows-msvc\debug `
-  --manifest .\examples\demo-gallery\Package.appxmanifest `
-  --executable demo-gallery.exe
-```
+A `ListView` accepts explicit items or a `VirtualSource`. The keyed source exposes a count,
+a key lookup, a row builder and a revision for changes in key order. The adapter publishes
+item tokens to UWP. `ContainerContentChanging` realizes the requested row in a reusable
+container. Recycling retires its component scope and releases its subscriptions.
+The [virtual list](../examples/virtual/src/main.rs) demonstrates an editable source.
 

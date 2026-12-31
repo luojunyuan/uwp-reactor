@@ -6,8 +6,4 @@ license.workspace = true
 publish = false
 
 [dependencies]
-uwp-reactor = { workspace = true }
-
-[[bin]]
-name = "counter"
-path = "src/main.rs"
+uwp-reactor.workspace = true

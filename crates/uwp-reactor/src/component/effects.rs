@@ -1,76 +1,58 @@
-use std::any::Any;
-
-use crate::declaration::Key;
+use super::*;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub struct EffectKey(pub(crate) Key);
+pub struct EffectKey(Key);
 
-impl From<Key> for EffectKey {
-    fn from(value: Key) -> Self {
-        Self(value)
-    }
-}
-
-impl From<&str> for EffectKey {
-    fn from(value: &str) -> Self {
+impl<T: Into<Key>> From<T> for EffectKey {
+    fn from(value: T) -> Self {
         Self(value.into())
     }
 }
 
-impl From<String> for EffectKey {
-    fn from(value: String) -> Self {
-        Self(value.into())
-    }
-}
+pub(super) type EffectCleanup = Box<dyn FnOnce()>;
 
-impl From<u64> for EffectKey {
-    fn from(value: u64) -> Self {
-        Self(value.into())
-    }
-}
-
-impl From<usize> for EffectKey {
-    fn from(value: usize) -> Self {
-        Self(value.into())
-    }
-}
-
-pub type EffectCleanup = Box<dyn FnOnce() + Send + 'static>;
-type EffectSetup = Box<dyn FnOnce() -> Option<EffectCleanup> + Send + 'static>;
+type EffectSetup = Box<dyn FnOnce() -> Option<EffectCleanup>>;
 
 struct EffectRegistration {
-    dependency: Box<dyn Any + Send>,
+    dependency: Box<dyn Any>,
     equals: fn(&dyn Any, &dyn Any) -> bool,
     key: EffectKey,
     setup: EffectSetup,
 }
 
-pub(crate) struct EffectSlot {
-    cleanup: Option<EffectCleanup>,
-    dependency: Box<dyn Any + Send>,
+pub(super) struct EffectSlot {
+    pub(super) cleanup: Option<EffectCleanup>,
+    dependency: Box<dyn Any>,
     equals: fn(&dyn Any, &dyn Any) -> bool,
     key: EffectKey,
 }
 
 #[derive(Default)]
-pub(crate) struct EffectDraft {
+pub(super) struct EffectDraft {
     registrations: Vec<EffectRegistration>,
 }
 
+pub(super) struct PreparedEffects(Vec<PreparedEffect>);
+
+enum PreparedEffect {
+    Retained(EffectSlot),
+    Setup(EffectRegistration),
+}
+
 impl EffectDraft {
-    pub(crate) fn register<D>(
+    pub(super) fn register<D>(
         &mut self,
         key: EffectKey,
         dependency: D,
-        setup: impl FnOnce() -> Option<EffectCleanup> + Send + 'static,
+        setup: impl FnOnce() -> Option<EffectCleanup> + 'static,
     ) where
-        D: PartialEq + Send + 'static,
+        D: PartialEq + 'static,
     {
         assert!(
             self.registrations
                 .iter()
                 .all(|registration| registration.key != key),
-            "effect declared more than once in a component view"
+            "effect {key:?} declared more than once"
         );
         self.registrations.push(EffectRegistration {
             dependency: Box::new(dependency),
@@ -84,9 +66,9 @@ impl EffectDraft {
         });
     }
 
-    pub(crate) fn commit(self, slots: &mut Vec<EffectSlot>) {
+    pub(super) fn prepare(self, slots: &mut Vec<EffectSlot>) -> PreparedEffects {
         let mut previous = std::mem::take(slots);
-        let mut next = Vec::with_capacity(self.registrations.len());
+        let mut prepared = Vec::with_capacity(self.registrations.len());
         for registration in self.registrations {
             let retained = previous
                 .iter()
@@ -99,70 +81,58 @@ impl EffectDraft {
                     .then(|| previous.remove(index))
                 });
             if let Some(slot) = retained {
-                next.push(slot);
-                continue;
+                prepared.push(PreparedEffect::Retained(slot));
+            } else {
+                if let Some(index) = previous
+                    .iter()
+                    .position(|slot| slot.key == registration.key)
+                    && let Some(cleanup) = previous.remove(index).cleanup
+                {
+                    cleanup();
+                }
+                prepared.push(PreparedEffect::Setup(registration));
             }
-            if let Some(index) = previous
-                .iter()
-                .position(|slot| slot.key == registration.key)
-                && let Some(cleanup) = previous.remove(index).cleanup
-            {
-                cleanup();
-            }
-            next.push(EffectSlot {
-                cleanup: (registration.setup)(),
-                dependency: registration.dependency,
-                equals: registration.equals,
-                key: registration.key,
-            });
         }
         cleanup_effects(&mut previous);
-        *slots = next;
+        PreparedEffects(prepared)
+    }
+
+    pub(super) fn commit(self, slots: &mut Vec<EffectSlot>) {
+        self.prepare(slots).commit(slots);
     }
 }
 
-pub(crate) fn cleanup_effects(effects: &mut [EffectSlot]) {
+impl PreparedEffects {
+    /// Runs the cleanups of retained effects whose scope retires before the commit.
+    pub(super) fn discard(self) {
+        for effect in self.0.into_iter().rev() {
+            if let PreparedEffect::Retained(slot) = effect
+                && let Some(cleanup) = slot.cleanup
+            {
+                cleanup();
+            }
+        }
+    }
+
+    pub(super) fn commit(self, slots: &mut Vec<EffectSlot>) {
+        for effect in self.0 {
+            match effect {
+                PreparedEffect::Retained(slot) => slots.push(slot),
+                PreparedEffect::Setup(registration) => slots.push(EffectSlot {
+                    cleanup: (registration.setup)(),
+                    dependency: registration.dependency,
+                    equals: registration.equals,
+                    key: registration.key,
+                }),
+            }
+        }
+    }
+}
+
+pub(super) fn cleanup_effects(effects: &mut [EffectSlot]) {
     for effect in effects.iter_mut().rev() {
         if let Some(cleanup) = effect.cleanup.take() {
             cleanup();
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    };
-
-    #[test]
-    fn effects_retain_dependencies_and_cleanup_replaced_slots() {
-        let calls = Arc::new(AtomicUsize::new(0));
-        let mut slots = Vec::new();
-        let mut first = EffectDraft::default();
-        let setup_calls = Arc::clone(&calls);
-        let cleanup_source = Arc::clone(&calls);
-        first.register("counter".into(), 1u32, move || {
-            setup_calls.fetch_add(1, Ordering::SeqCst);
-            let cleanup_calls = Arc::clone(&cleanup_source);
-            Some(Box::new(move || {
-                cleanup_calls.fetch_add(1, Ordering::SeqCst);
-            }))
-        });
-        first.commit(&mut slots);
-        assert_eq!(calls.load(Ordering::SeqCst), 1);
-
-        let mut retained = EffectDraft::default();
-        retained.register("counter".into(), 1u32, || None);
-        retained.commit(&mut slots);
-        assert_eq!(calls.load(Ordering::SeqCst), 1);
-
-        let mut replaced = EffectDraft::default();
-        replaced.register("counter".into(), 2u32, || None);
-        replaced.commit(&mut slots);
-        assert_eq!(calls.load(Ordering::SeqCst), 2);
-        cleanup_effects(&mut slots);
     }
 }

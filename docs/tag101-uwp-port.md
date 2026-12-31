@@ -1,27 +1,57 @@
-# tag 101 reactor architecture on UWP
+# windows-reactor 0.101.0 on UWP
 
-The crate follows the component boundaries used by `windows-rs` tag `101` while keeping the native surface on `Windows.UI.Xaml`.
+The [reference schema](../reference/windows-rs/crates/tools/reactor/src/schema.toml)
+declares 82 object kinds, including structural and data nodes. The default UWP schema
+includes 65. The [schema test](../crates/uwp-reactor/src/tests/declarations.rs)
+checks every name. A match indicates a declaration and does not certify every property,
+event, Windows build or device.
 
-## Component boundaries
+## Missing objects
 
-- `component/context.rs` exposes lifecycle and view context entry points.
-- `component/scope.rs` owns typed factories, retained component scopes, input application, message dispatch, task groups, and effect slots.
-- `component/effects.rs` compares dependency values, retains unchanged effects, runs cleanup for changed effects, and cleans retired scopes.
-- `component/tasks.rs` provides `CancellationToken`, `ComponentTask`, and `TaskGroup`. Background work can be cancelled when a scope or the root runtime retires.
-- `component/messaging.rs` provides the ordered shared message queue. Each message receives a sequence number, wake-ups are coalesced, and a closed runtime rejects new work.
-- `component/provider.rs` contains context provider exports.
+| Reference object | System UWP support and alternatives |
+| --- | --- |
+| `BreadcrumbBar` | Compose navigation buttons in a panel. |
+| `Expander` | Use a toggle with conditional content. |
+| `ImageIcon` | Use `BitmapIcon` for a URI or `Image` for image content. |
+| `InfoBadge` | Compose a badge with `Border` and `TextBlock`. |
+| `InfoBar` | Compose an inline message with an optional dismiss button. |
+| `ItemsRepeater` | Use `ListView::virtual_source` to realize rows in native UWP containers. |
+| `NumberBox` | Parse and validate `TextBox` input in the component. |
+| `RadioButtons` | Group individual `RadioButton` controls. |
+| `ScrollView` | Use `ScrollViewer`. The reference scroll metrics and request API are unavailable. |
+| `SelectorBar` | Use a selection control or `Pivot`. |
+| `SelectorBarItem` | Use the corresponding item for the chosen control. |
+| `SystemBackdropElement` | Use system brushes. Desktop backdrop materials are unavailable. |
+| `TabView` | `Pivot` supports page selection. Add, close and reorder require custom handling. |
+| `TabViewItem` | `PivotItem` supports a header and page content. |
+| `TeachingTip` | `ToolTip` and flyouts cover simpler cases. |
+| `TitleBar` | `window_frame` sets the title and renders its content under the system title bar. |
+| `WebView2` | No WebView2 runtime integration or typed WebView2 reference. |
 
-## Native UWP boundaries
+Microsoft.UI.Xaml 2.8 is outside this port. There is no build-time probe, manifest
+dependency, automatic resource installation or feature for that package. Future integration
+can opt into its resources separately from the system XAML baseline.
 
-- `native/app/application.rs` keeps the application entry boundary separate from runtime state.
-- `native/message_queue.rs` adapts the shared queue to `CoreDispatcher` delivery.
-- `native/mod.rs` owns the UWP runtime, root scope, dispatcher scheduling, and lifecycle teardown.
-- `reconcile/runtime.rs` applies a rendered tree to `Window.Content` and drains queued messages.
-- `reconcile/relations.rs` preserves keyed child identity and positional unkeyed identity.
-- `reconcile/attachments.rs` retires event revokers before native event handlers are attached again.
+## Partial support
 
-The port deliberately uses `Windows.UI.Xaml.Application`, `Window.Current`, `CoreDispatcher`, and UWP controls. It does not depend on WinUI 3, Windows App SDK, or a desktop-only host.
+| Area | Current behavior |
+| --- | --- |
+| Window hosting | `ComponentContext::open_window` creates an independent UWP view with its own UI thread and `Send` input. The application model publishes a primary view. No raw HWND, tray, desktop placement, presenter settings, per-window icons or Mica. |
+| NavigationView | The system version has pane content and flat menu items. Footer menu collections, nested navigation items and item expansion are absent. |
+| ProgressRing | Supports `is_active`. UWP lacks determinate progress and range values on this control. Use `ProgressBar` for numeric progress. |
+| Border | The WinUI protected pointer cursor property is unavailable. |
+| Icons | Symbol, glyph, URI bitmap and path icons are supported. Encoded and SVG images use `Image`. |
+| Virtualization | `VirtualSource` uses `ListViewBase.ContainerContentChanging` and pooled UWP containers. Explicit items and a virtual source are mutually exclusive. |
+| Windows versions | Recent SDK interfaces are queried when needed. The manifest alone does not guarantee those interfaces exist on every Windows 10 build. |
 
 ## Verification
 
-The library tests cover retained scopes, effect dependency retention and cleanup, task cancellation, and ordered message queue behavior. The workspace is built for `x86_64-uwp-windows-msvc` after the host tests pass.
+```powershell
+cargo test --workspace --target x86_64-pc-windows-msvc
+cargo build --workspace
+cargo build --workspace --target aarch64-uwp-windows-msvc
+```
+
+Host tests cover contracts, queues, selection, callbacks, application state, image caching
+and collection behavior. Use the [packaged examples](../README.md#examples) to exercise UWP activation,
+input and rendering. Cross-compilation alone does not verify ARM64 runtime behavior.

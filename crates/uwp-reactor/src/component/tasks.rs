@@ -1,96 +1,118 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use super::*;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ComponentTaskStatus {
+    Running,
+    Queued,
+    Delivered,
+    Cancelled,
+}
+
+pub(super) struct TaskControl {
+    status: AtomicU8,
+    timer: Mutex<Option<Arc<TimerRegistration>>>,
+}
+
+impl Default for TaskControl {
+    fn default() -> Self {
+        Self {
+            status: AtomicU8::new(0),
+            timer: Mutex::new(None),
+        }
+    }
+}
+
+impl TaskControl {
+    pub(super) fn set_timer(&self, timer: Arc<TimerRegistration>) {
+        let mut current = self.timer.lock().unwrap();
+        if self.status() == ComponentTaskStatus::Running {
+            *current = Some(timer);
+        } else {
+            drop(current);
+            timer.cancel();
+        }
+    }
+
+    pub(super) fn timer_fired(&self) {
+        self.timer.lock().unwrap().take();
+    }
+
+    pub(super) fn queue(&self) -> bool {
+        self.status
+            .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+
+    pub(super) fn deliver(&self) -> bool {
+        self.status
+            .compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    }
+
+    pub(super) fn cancel(&self) {
+        let mut current = self.status.load(Ordering::Acquire);
+        while current <= 1 {
+            match self
+                .status
+                .compare_exchange(current, 3, Ordering::AcqRel, Ordering::Acquire)
+            {
+                Ok(_) => {
+                    if let Some(timer) = self.timer.lock().unwrap().take() {
+                        timer.cancel();
+                    }
+                    return;
+                }
+                Err(actual) => current = actual,
+            }
+        }
+    }
+
+    pub(super) fn status(&self) -> ComponentTaskStatus {
+        match self.status.load(Ordering::Acquire) {
+            0 => ComponentTaskStatus::Running,
+            1 => ComponentTaskStatus::Queued,
+            2 => ComponentTaskStatus::Delivered,
+            3 => ComponentTaskStatus::Cancelled,
+            _ => unreachable!(),
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct CancellationToken {
-    control: Arc<TaskControl>,
+    pub(super) control: Arc<TaskControl>,
 }
 
 impl CancellationToken {
     pub fn is_cancelled(&self) -> bool {
-        self.control.cancelled.load(Ordering::Acquire)
+        self.control.status() == ComponentTaskStatus::Cancelled
     }
 }
 
 #[derive(Clone)]
 pub struct ComponentTask {
-    control: Arc<TaskControl>,
+    pub(super) control: Arc<TaskControl>,
 }
 
 impl ComponentTask {
     pub fn cancel(&self) {
         self.control.cancel();
     }
+}
 
-    pub fn is_cancelled(&self) -> bool {
-        self.control.cancelled.load(Ordering::Acquire)
+#[must_use = "dropping the timer cancels message delivery"]
+pub struct ComponentTimer {
+    pub(super) task: ComponentTask,
+}
+
+impl ComponentTimer {
+    pub fn cancel(&self) {
+        self.task.cancel();
     }
 }
 
-struct TaskControl {
-    cancelled: AtomicBool,
-}
-
-impl TaskControl {
-    fn cancel(&self) {
-        self.cancelled.store(true, Ordering::Release);
-    }
-}
-
-#[derive(Clone, Default)]
-pub struct TaskGroup {
-    controls: Arc<Mutex<Vec<Weak<TaskControl>>>>,
-}
-
-impl TaskGroup {
-    pub(crate) fn spawn(
-        &self,
-        work: impl FnOnce(CancellationToken) + Send + 'static,
-    ) -> ComponentTask {
-        let control = Arc::new(TaskControl {
-            cancelled: AtomicBool::new(false),
-        });
-        self.controls
-            .lock()
-            .expect("component task group mutex poisoned")
-            .push(Arc::downgrade(&control));
-        let token = CancellationToken {
-            control: Arc::clone(&control),
-        };
-        std::thread::spawn(move || work(token));
-        ComponentTask { control }
-    }
-
-    pub(crate) fn cancel_all(&self) {
-        let mut controls = self
-            .controls
-            .lock()
-            .expect("component task group mutex poisoned");
-        controls.retain(|weak| {
-            let Some(control) = weak.upgrade() else {
-                return false;
-            };
-            control.cancel();
-            true
-        });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::atomic::Ordering;
-
-    #[test]
-    fn task_group_cancels_registered_tasks() {
-        let group = TaskGroup::default();
-        let task = group.spawn(|token| {
-            while !token.is_cancelled() {
-                std::thread::yield_now();
-            }
-        });
-        group.cancel_all();
-        assert!(task.is_cancelled());
-        assert!(task.control.cancelled.load(Ordering::Acquire));
+impl Drop for ComponentTimer {
+    fn drop(&mut self) {
+        self.cancel();
     }
 }

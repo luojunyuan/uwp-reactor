@@ -14,6 +14,7 @@ windows-future = { workspace = true, features = ["std"] }
 windows-numerics = { workspace = true }
 windows-reference = { workspace = true, features = ["std"] }
 windows-time = { workspace = true }
+windows-threading = { workspace = true }
 
 [build-dependencies]
 windows-bindgen = { workspace = true }

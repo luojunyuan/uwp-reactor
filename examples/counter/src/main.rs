@@ -1,36 +1,34 @@
-#![cfg_attr(windows, windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
-use uwp_reactor::{
-    App, Button, Component, ComponentContext, StackPanel, TextBlock, View, ViewContext,
-};
+use uwp_reactor::*;
 
 struct Counter {
     count: u32,
 }
 
 impl Component for Counter {
-    type Input = ();
     type Message = ();
+    type Input = ();
 
-    fn create(_: &(), _: &ComponentContext<Self>) -> Self {
+    fn create(_input: &(), _context: &ComponentContext<Self>) -> Self {
         Self { count: 0 }
     }
 
-    fn update(&mut self, _: (), _: &ComponentContext<Self>) {
+    fn update(&mut self, _message: (), _context: &ComponentContext<Self>) {
         self.count += 1;
     }
 
-    fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
+    fn view(&self, _input: &Self::Input, context: &mut ViewContext<Self>) -> View {
         StackPanel::new()
             .spacing(8.0)
-            .children(vec![
-                View::from(TextBlock::new().text(format!("Count: {}", self.count))),
-                View::from(Button::new().content("+").on_click(context.forward())),
-            ])
+            .children((
+                self.count.to_string(),
+                Button::new().on_click(context.forward()).content("+"),
+            ))
             .into()
     }
 }
 
 fn main() {
-    App::run_component::<Counter>(()).expect("failed to start UWP counter");
+    App::run_component::<Counter>(()).unwrap();
 }

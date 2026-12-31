@@ -1,42 +1,116 @@
-use std::sync::{Arc, Mutex};
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum WindowTheme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
 
-use crate::Result;
-use crate::xaml::{CoreDispatcherPriority, DispatchedHandler, UIElement, Window};
+/// Active light or dark color scheme for a window.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ColorScheme {
+    #[default]
+    Light,
+    Dark,
+}
 
-#[derive(Clone, Debug)]
-pub struct WindowHandle(pub(crate) Window);
+/// Current window client size in device-independent pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WindowSize {
+    pub width: f64,
+    pub height: f64,
+}
 
-impl WindowHandle {
-    pub fn current() -> Result<Self> {
-        Ok(Self(Window::Current()?))
+/// Preferred minimum window dimensions in device-independent pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WindowConstraints {
+    pub min_width: Option<f64>,
+    pub min_height: Option<f64>,
+}
+
+impl WindowConstraints {
+    fn validate(self) {
+        for value in [self.min_width, self.min_height].into_iter().flatten() {
+            assert!(
+                value.is_finite() && value > 0.0,
+                "window constraints must be finite and positive"
+            );
+        }
+    }
+}
+
+/// Window theme and preferred dimensions declared by a component.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct WindowVisuals {
+    pub(crate) client_size: Option<(f64, f64)>,
+    pub(crate) constraints: Option<WindowConstraints>,
+    pub(crate) theme: WindowTheme,
+}
+
+impl WindowVisuals {
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    pub fn close(&self) -> Result<()> {
-        self.0.Close()
+    /// Requests the native client-area size in DIPs, subject to UWP view management.
+    pub fn client_size(mut self, width: f64, height: f64) -> Self {
+        validate_window_size(width, height);
+        self.client_size = Some((width, height));
+        self
     }
 
-    pub(crate) fn set_content(&self, content: &UIElement) -> Result<()> {
-        self.0.SetContent(content)
+    pub fn constraints(mut self, constraints: WindowConstraints) -> Self {
+        constraints.validate();
+        self.constraints = Some(constraints);
+        self
     }
 
-    pub(crate) fn activate(&self) -> Result<()> {
-        self.0.Activate()
+    pub fn theme(mut self, theme: WindowTheme) -> Self {
+        self.theme = theme;
+        self
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct WindowPolicy {
+    pub(crate) title: Option<String>,
+    pub(crate) theme: WindowTheme,
+    pub(crate) client_size: Option<(f64, f64)>,
+    pub(crate) minimum_client_size: Option<(f64, f64)>,
+}
+
+impl WindowPolicy {
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    pub(crate) fn dispatch(&self, work: impl FnOnce() + Send + 'static) -> Result<()> {
-        let work = Arc::new(Mutex::new(Some(work)));
-        let handler = DispatchedHandler::new(move || {
-            if let Some(work) = work
-                .lock()
-                .expect("UWP dispatcher callback mutex poisoned")
-                .take()
-            {
-                work();
-            }
-        });
-        self.0
-            .Dispatcher()?
-            .RunAsync(CoreDispatcherPriority::Normal, &handler)?;
-        Ok(())
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
     }
+
+    pub fn theme(mut self, theme: WindowTheme) -> Self {
+        self.theme = theme;
+        self
+    }
+
+    /// Requests the native client-area size in DIPs, subject to UWP view management.
+    pub fn client_size(mut self, width: f64, height: f64) -> Self {
+        validate_window_size(width, height);
+        self.client_size = Some((width, height));
+        self
+    }
+
+    pub fn minimum_client_size(mut self, width: f64, height: f64) -> Self {
+        validate_window_size(width, height);
+        self.minimum_client_size = Some((width, height));
+        self
+    }
+}
+
+fn validate_window_size(width: f64, height: f64) {
+    assert!(
+        width.is_finite() && width > 0.0 && height.is_finite() && height > 0.0,
+        "window size must be finite and positive"
+    );
 }
